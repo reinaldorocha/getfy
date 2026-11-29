@@ -52,6 +52,9 @@ export function handlePracticeAction({ action, actionBtn, state, api, render, sh
   if (action === 'select-subject' || action === 'start-study-subject') {
     state.selectedSubjectId = action === 'select-subject' ? actionBtn.dataset.id : actionBtn.dataset.subject;
     state.selectedTopicId = actionBtn.dataset.topic || 'all';
+    state.selectedTopicKeys = [];
+    state.selectedSubtopicKeys = [];
+    state.topicDropdownOpen = false;
     state.questionDifficultyFilter = 'all';
     resetQuestionSession();
     window.location.hash = '#student/questions';
@@ -61,7 +64,72 @@ export function handlePracticeAction({ action, actionBtn, state, api, render, sh
   }
 
   if (action === 'back-to-subjects' || action === 'open-subjects-grid') {
-    state.selectedSubjectId = null; state.selectedTopicId = 'all'; resetQuestionSession(); render();
+    state.selectedSubjectId = null; state.selectedTopicId = 'all'; state.selectedTopicKeys = []; state.selectedSubtopicKeys = []; state.topicDropdownOpen = false; resetQuestionSession(); render();
+    return true;
+  }
+
+  if (action === 'toggle-topic-dropdown') {
+    state.topicDropdownOpen = !state.topicDropdownOpen;
+    render();
+    return true;
+  }
+
+  if (action === 'toggle-filter-topic') {
+    const topicKey = (actionBtn.dataset.topicKey || '').toLowerCase();
+    if (!topicKey) return true;
+    const topics = new Set(Array.isArray(state.selectedTopicKeys) ? state.selectedTopicKeys : []);
+    let subtopics = Array.isArray(state.selectedSubtopicKeys) ? [...state.selectedSubtopicKeys] : [];
+    const subPrefix = `${topicKey}::`;
+    const allTopicSubs = [...new Set(
+      (window.M2Data.questions || [])
+        .filter(q => (q.topicName || q.topic || '').trim().toLowerCase() === topicKey && (q.subtopic || '').trim())
+        .map(q => `${topicKey}::${(q.subtopic || '').trim().toLowerCase()}`)
+    )];
+
+    if (topics.has(topicKey)) {
+      topics.delete(topicKey);
+      subtopics = subtopics.filter(k => !k.startsWith(subPrefix));
+    } else {
+      topics.add(topicKey);
+      allTopicSubs.forEach(sk => {
+        if (!subtopics.includes(sk)) subtopics.push(sk);
+      });
+    }
+    state.selectedTopicKeys = Array.from(topics);
+    state.selectedSubtopicKeys = subtopics;
+    state.selectedTopicId = 'all';
+    resetQuestionSession();
+    render();
+    return true;
+  }
+
+  if (action === 'toggle-filter-subtopic') {
+    const topicKey = (actionBtn.dataset.topicKey || '').toLowerCase();
+    const subKey = (actionBtn.dataset.subtopicKey || '').toLowerCase();
+    if (!topicKey || !subKey) return true;
+    const fullKey = `${topicKey}::${subKey}`;
+    const topics = new Set(Array.isArray(state.selectedTopicKeys) ? state.selectedTopicKeys : []);
+    const allTopicSubs = [...new Set(
+      (window.M2Data.questions || [])
+        .filter(q => (q.topicName || q.topic || '').trim().toLowerCase() === topicKey && (q.subtopic || '').trim())
+        .map(q => `${topicKey}::${(q.subtopic || '').trim().toLowerCase()}`)
+    )];
+    const subs = new Set(Array.isArray(state.selectedSubtopicKeys) ? state.selectedSubtopicKeys : []);
+    if (topics.has(topicKey)) {
+      allTopicSubs.forEach(sk => subs.add(sk));
+      topics.delete(topicKey);
+    }
+    if (subs.has(fullKey)) subs.delete(fullKey);
+    else subs.add(fullKey);
+
+    if (allTopicSubs.length > 0 && allTopicSubs.every(sk => subs.has(sk))) {
+      topics.add(topicKey);
+    }
+    state.selectedTopicKeys = Array.from(topics);
+    state.selectedSubtopicKeys = Array.from(subs);
+    state.selectedTopicId = 'all';
+    resetQuestionSession();
+    render();
     return true;
   }
 
@@ -70,7 +138,7 @@ export function handlePracticeAction({ action, actionBtn, state, api, render, sh
   }
 
   if (action === 'reset-topic-filter' || action === 'restart-study-session') {
-    if (action === 'reset-topic-filter') { state.selectedTopicId = 'all'; state.questionDifficultyFilter = 'all'; state.questionBoardFilter = 'all'; state.questionFormatFilter = 'all'; }
+    if (action === 'reset-topic-filter') { state.selectedTopicId = 'all'; state.selectedTopicKeys = []; state.selectedSubtopicKeys = []; state.topicDropdownOpen = false; state.questionDifficultyFilter = 'all'; state.questionBoardFilter = 'all'; state.questionFormatFilter = 'all'; }
     resetQuestionSession(); render(); return true;
   }
 

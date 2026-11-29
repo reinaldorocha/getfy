@@ -638,6 +638,7 @@ class StudentController extends Controller
                 'id' => $question->id,
                 'subject' => $question->subject,
                 'topic' => $question->topic,
+                'subtopic' => $question->subtopic ?? null,
                 'board' => $question->board ?? null,
                 'type' => $question->type,
                 'prompt' => $question->prompt,

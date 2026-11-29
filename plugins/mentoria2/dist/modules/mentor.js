@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=6f95a8ce37f7';
-import { renderAudienceBadge } from './shell.js?v=6f95a8ce37f7';
+import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=2d3e61dcd987';
+import { renderAudienceBadge } from './shell.js?v=2d3e61dcd987';
 
 function mentorPagination(screen) {
   const meta = window.M2Data.mentorListState?.[screen]?.meta;
@@ -1980,7 +1980,7 @@ export function viewMentorProducts() {
                 <button type="button" class="m2-btn m2-btn-primary" data-action="choose-student-home-banner">${icon('upload', 16)} Enviar capa</button>
                 <button type="button" class="m2-btn m2-btn-secondary" data-action="remove-student-home-banner" ${bannerPreview ? '' : 'hidden'}>Remover capa</button>
               </div>
-              <p class="m2-form-hint">Use JPG, PNG ou WebP de até 5 MB. Proporção exata: <strong>16:5</strong> (ex.: <strong>1600 × 500 px</strong> ou <strong>1920 × 600 px</strong>).</p>
+              <p class="m2-form-hint">Use JPG, PNG ou WebP de até 5 MB. Proporção exata: <strong>16:4</strong> (ex.: <strong>1600 × 400 px</strong> ou <strong>1920 × 480 px</strong>).</p>
             </section>
 
             <!-- Card de Parâmetros IA -->

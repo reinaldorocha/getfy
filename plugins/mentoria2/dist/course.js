@@ -1,6 +1,6 @@
 import { h, ref, computed, onMounted, watch } from 'vue';
-import { api, alertBox, badge, btn, card, choiceCard, cn, empty, jsonBody, sectionTitle } from './shared.js?v=6f95a8ce37f7';
-import { displayAlternative } from './question-alternatives.js?v=6f95a8ce37f7';
+import { api, alertBox, badge, btn, card, choiceCard, cn, empty, jsonBody, sectionTitle } from './shared.js?v=2d3e61dcd987';
+import { displayAlternative } from './question-alternatives.js?v=2d3e61dcd987';
 
 function flattenLessons(produto) {
     const rows = [];

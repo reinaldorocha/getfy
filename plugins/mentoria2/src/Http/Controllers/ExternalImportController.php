@@ -57,33 +57,35 @@ PROMPT,
             ],
             'questions' => [
                 'title' => 'Geração de Questões Inéditas com Comentários',
-                'description' => 'Gere questões no estilo Cebraspe ou Múltipla Escolha com gabarito justificado e hierarquia de matéria macro e lei/assunto.',
+                'description' => 'Gere questões no estilo Cebraspe ou Múltipla Escolha com gabarito justificado e hierarquia de disciplina, assunto e subassunto (opcional).',
                 'prompt' => <<<'PROMPT'
 Crie questões de concurso no formato JSON estritamente válido.
 Responda APENAS com JSON puro, sem markdown ou texto externo.
 
 REGRAS DE CLASSIFICAÇÃO OBRIGATÓRIAS:
-1. Em "subject" (disciplina), utilize a MATÉRIA MACRO (Ex.: "Legislação", "Língua Portuguesa", "Matemática", "Direito Constitucional", "Direito Penal", "Informática").
-2. Em "topic" (assunto), utilize o NOME DA LEI ESPECÍFICA ou TÓPICO DO EDITAL (Ex.: "Lei de Execução Penal (LEP - Lei 7.210/1984)", "Código de Trânsito Brasileiro", "Crase", "Concordância Verbal").
-3. Em múltipla escolha, escreva o texto das alternativas sem prefixos de letras como A), B), pois o sistema os gera automaticamente.
-4. "correct_answer" deve conter somente a letra da alternativa correta (ou "Certo"/"Errado" para Cebraspe).
+1. Em "subject" (disciplina), utilize a MATÉRIA MACRO (Ex.: "Direito Penal", "Legislação", "Língua Portuguesa", "Matemática", "Direito Constitucional", "Informática").
+2. Em "topic" (assunto), utilize o TEMA PRINCIPAL ou NOME DA LEI (Ex.: "Código Penal", "Lei de Execução Penal (LEP - Lei 7.210/1984)", "Concordância Verbal").
+3. Em "subtopic" (subassunto - OPCIONAL), utilize a subdivisão específica dentro do assunto quando aplicável (Ex.: "Furto", "Crimes contra a Fé Pública", "Crase Proibida"). Caso não haja subassunto, pode omitir ou enviar null.
+4. Em múltipla escolha, escreva o texto das alternativas sem prefixos de letras como A), B), pois o sistema os gera automaticamente.
+5. "correct_answer" deve conter somente a letra da alternativa correta (ou "Certo"/"Errado" para Cebraspe).
 
 Retorne APENAS o JSON no formato:
 {
   "questions": [
     {
-      "subject": "Legislação",
-      "topic": "Lei de Execução Penal (LEP - Lei 7.210/1984)",
+      "subject": "Direito Penal",
+      "topic": "Código Penal",
+      "subtopic": "Furto",
       "type": "multipla_escolha",
-      "prompt": "Sobre os direitos individuais e benefícios da execução penal, assinale a afirmativa correta:",
+      "prompt": "Sobre o crime de furto previsto no Código Penal, assinale a afirmativa correta:",
       "alternatives": [
-        "É assegurado o direito à saída temporária sem vigilância direta nos casos legais.",
-        "O trabalho do preso está sujeito ao regime da Consolidação das Leis do Trabalho.",
-        "A remição da pena por estudo restringe-se ao ensino fundamental.",
-        "A falta grave interrompe automaticamente o tempo para livramento condicional."
+        "A pena é aumentada de um terço se o crime é praticado durante o repouso noturno.",
+        "Equipara-se à coisa móvel apenas a energia elétrica, excluídas outras formas de energia.",
+        "O furto de uso é punido com a mesma pena do furto simples.",
+        "A subtração de coisa comum condominial não configura furto em nenhuma hipótese."
       ],
       "correct_answer": "A",
-      "explanation": "Art. 122 da LEP (Lei nº 7.210/84): Os condenados que cumprem pena em regime semiaberto poderão obter autorização para saída temporária sem vigilância direta nos casos previstos em lei."
+      "explanation": "Art. 155, § 1º do Código Penal: A pena aumenta-se de um terço, se o crime é praticado durante o repouso noturno."
     }
   ]
 }

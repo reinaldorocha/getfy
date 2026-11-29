@@ -505,6 +505,7 @@ function hydrateDataFromPayload(payload) {
         subjectName: q.subject || 'Geral',
         topicId: q.topic_id || '',
         topicName: q.topic || '',
+        subtopic: q.subtopic || '',
         board: q.board || '',
         year: q.year || new Date().getFullYear(),
         role: q.role || '',

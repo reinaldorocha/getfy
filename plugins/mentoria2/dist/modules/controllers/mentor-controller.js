@@ -237,6 +237,7 @@ export function captureFormDrafts(state) {
     state.questionFormDraft = {
       subject: document.getElementById('m2-qf-subject')?.value || '',
       topic: document.getElementById('m2-qf-topic')?.value || '',
+      subtopic: document.getElementById('m2-qf-subtopic')?.value || '',
       board: document.getElementById('m2-qf-board')?.value || '',
       difficulty: document.getElementById('m2-qf-difficulty')?.value || 'Média',
       type: document.getElementById('m2-qf-type')?.value || 'multipla_escolha',
@@ -1919,6 +1920,7 @@ export function handleMentorAction({
   if (action === 'submit-create-question') {
     const subject = document.getElementById('m2-qf-subject')?.value?.trim();
     const topic = document.getElementById('m2-qf-topic')?.value?.trim() || null;
+    const subtopic = document.getElementById('m2-qf-subtopic')?.value?.trim() || null;
     const board = document.getElementById('m2-qf-board')?.value?.trim() || null;
     const difficulty = document.getElementById('m2-qf-difficulty')?.value || 'Média';
     const type = document.getElementById('m2-qf-type')?.value || 'multipla_escolha';
@@ -1955,6 +1957,7 @@ export function handleMentorAction({
     const payload = {
       subject,
       topic,
+      subtopic,
       board,
       difficulty,
       type,

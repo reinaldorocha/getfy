@@ -405,6 +405,11 @@ export function setupEvents() {
       if (sb) sb.classList.toggle('open');
     }
     else if (action === 'toggle-sidebar-collapse') {
+      if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+        const sb = document.getElementById('m2-sidebar');
+        if (sb) sb.classList.remove('open');
+        return;
+      }
       state.sidebarCollapsed = !state.sidebarCollapsed;
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('m2_sidebar_collapsed', String(state.sidebarCollapsed));
@@ -736,6 +741,9 @@ export function setupEvents() {
       if (selectedId) {
         state.selectedSubjectId = selectedId;
         state.selectedTopicId = 'all';
+        state.selectedTopicKeys = [];
+        state.selectedSubtopicKeys = [];
+        state.topicDropdownOpen = false;
         state.questionDifficultyFilter = 'all';
         state.currentQuestionIndex = 0;
         state.selectedOption = null;

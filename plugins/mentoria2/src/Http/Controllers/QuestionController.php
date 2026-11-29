@@ -40,6 +40,21 @@ class QuestionController extends Controller
         if ($request->filled('topic')) {
             $query->where('topic', $request->query('topic'));
         }
+        if ($request->filled('subtopic')) {
+            $query->where('subtopic', $request->query('subtopic'));
+        }
+        if ($request->filled('topics') || $request->filled('subtopics')) {
+            $topics = array_values(array_filter(array_map('trim', is_array($request->query('topics')) ? $request->query('topics') : explode(',', (string) $request->query('topics', '')))));
+            $subtopics = array_values(array_filter(array_map('trim', is_array($request->query('subtopics')) ? $request->query('subtopics') : explode(',', (string) $request->query('subtopics', '')))));
+            $query->where(function ($sub) use ($topics, $subtopics): void {
+                if ($topics !== []) {
+                    $sub->whereIn('topic', $topics);
+                }
+                if ($subtopics !== []) {
+                    $sub->orWhereIn('subtopic', $subtopics);
+                }
+            });
+        }
         if ($request->filled('difficulty')) {
             $query->where('difficulty', $request->query('difficulty'));
         }
@@ -70,6 +85,7 @@ class QuestionController extends Controller
                 $sub->where('prompt', 'like', $search)
                     ->orWhere('subject', 'like', $search)
                     ->orWhere('topic', 'like', $search)
+                    ->orWhere('subtopic', 'like', $search)
                     ->orWhere('board', 'like', $search);
             });
         }
@@ -139,6 +155,21 @@ class QuestionController extends Controller
         if ($request->filled('topic')) {
             $query->where('topic', $request->query('topic'));
         }
+        if ($request->filled('subtopic')) {
+            $query->where('subtopic', $request->query('subtopic'));
+        }
+        if ($request->filled('topics') || $request->filled('subtopics')) {
+            $topics = array_values(array_filter(array_map('trim', is_array($request->query('topics')) ? $request->query('topics') : explode(',', (string) $request->query('topics', '')))));
+            $subtopics = array_values(array_filter(array_map('trim', is_array($request->query('subtopics')) ? $request->query('subtopics') : explode(',', (string) $request->query('subtopics', '')))));
+            $query->where(function ($sub) use ($topics, $subtopics): void {
+                if ($topics !== []) {
+                    $sub->whereIn('topic', $topics);
+                }
+                if ($subtopics !== []) {
+                    $sub->orWhereIn('subtopic', $subtopics);
+                }
+            });
+        }
         if ($request->filled('difficulty')) {
             $query->where('difficulty', $request->query('difficulty'));
         }
@@ -166,6 +197,7 @@ class QuestionController extends Controller
                 $sub->where('prompt', 'like', $search)
                     ->orWhere('subject', 'like', $search)
                     ->orWhere('topic', 'like', $search)
+                    ->orWhere('subtopic', 'like', $search)
                     ->orWhere('board', 'like', $search);
             });
         }
@@ -399,6 +431,7 @@ class QuestionController extends Controller
         $data = $request->validate([
             'subject' => ['sometimes', 'required', 'string', 'max:150'],
             'topic' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'subtopic' => ['sometimes', 'nullable', 'string', 'max:190'],
             'board' => ['sometimes', 'nullable', 'string', 'max:100'],
             'banca' => ['sometimes', 'nullable', 'string', 'max:100'],
             'type' => ['sometimes', 'in:multipla_escolha,certo_errado'],
@@ -723,6 +756,7 @@ class QuestionController extends Controller
         $data = $request->validate([
             'subject' => ['required', 'string', 'max:150'],
             'topic' => ['nullable', 'string', 'max:150'],
+            'subtopic' => ['nullable', 'string', 'max:190'],
             'board' => ['nullable', 'string', 'max:100'],
             'banca' => ['nullable', 'string', 'max:100'],
             'type' => ['nullable', 'in:multipla_escolha,certo_errado'],
@@ -764,6 +798,7 @@ class QuestionController extends Controller
         return [
             'subject' => trim((string) ($raw['subject'] ?? $raw['disciplina'] ?? '')),
             'topic' => ($raw['topic'] ?? $raw['assunto'] ?? null) ?: null,
+            'subtopic' => ($raw['subtopic'] ?? $raw['subtopico'] ?? $raw['subtópico'] ?? $raw['subassunto'] ?? null) ?: null,
             'board' => ($raw['board'] ?? $raw['banca'] ?? null) ? trim((string) ($raw['board'] ?? $raw['banca'])) : null,
             'type' => (string) ($raw['type'] ?? $raw['tipo'] ?? 'multipla_escolha'),
             'prompt' => trim((string) ($raw['prompt'] ?? $raw['enunciado'] ?? '')),
@@ -816,6 +851,7 @@ class QuestionController extends Controller
             'tenant_id' => $tenantId,
             'subject' => trim((string) $data['subject']),
             'topic' => $data['topic'] ?? null,
+            'subtopic' => $data['subtopic'] ?? null,
             'board' => $data['board'] ?? null,
             'type' => $data['type'] ?? 'multipla_escolha',
             'prompt' => $data['prompt'],

@@ -41,16 +41,32 @@ export function getQuestionBankSubjects(questions = []) {
     entry.questions.push(q);
 
     const topicName = (q.topicName || q.topic || '').trim();
+    const subtopicName = (q.subtopic || '').trim();
     if (topicName) {
       const topKey = topicName.toLowerCase();
       if (!entry.topicsMap.has(topKey)) {
         entry.topicsMap.set(topKey, {
           id: q.topicId || ('top-' + encodeURIComponent(topKey)),
+          key: topKey,
           name: topicName,
-          count: 0
+          count: 0,
+          subtopicsMap: new Map()
         });
       }
-      entry.topicsMap.get(topKey).count++;
+      const topicEntry = entry.topicsMap.get(topKey);
+      topicEntry.count++;
+      if (subtopicName) {
+        const subKey = subtopicName.toLowerCase();
+        if (!topicEntry.subtopicsMap.has(subKey)) {
+          topicEntry.subtopicsMap.set(subKey, {
+            id: `${topKey}::${subKey}`,
+            key: subKey,
+            name: subtopicName,
+            count: 0
+          });
+        }
+        topicEntry.subtopicsMap.get(subKey).count++;
+      }
     }
   });
 
@@ -59,9 +75,15 @@ export function getQuestionBankSubjects(questions = []) {
     const correctCount = sub.questions.filter(q => q.userStatus === 'correct').length;
     const masteryPct = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : 0;
 
-    const topics = Array.from(sub.topicsMap.values());
+    const topics = Array.from(sub.topicsMap.values()).map(t => ({
+      id: t.id,
+      key: t.key,
+      name: t.name,
+      count: t.count,
+      subtopics: Array.from(t.subtopicsMap.values()).sort((a, b) => a.name.localeCompare(b.name))
+    })).sort((a, b) => a.name.localeCompare(b.name));
     if (topics.length === 0) {
-      topics.push({ id: 'geral', name: 'Geral', count: sub.questions.length });
+      topics.push({ id: 'geral', key: 'geral', name: 'Geral', count: sub.questions.length, subtopics: [] });
     }
 
     return {
@@ -142,7 +164,18 @@ export function getFilteredStudyQuestions(subject) {
     return (subjectName && qSubName === subjectName.toLowerCase()) || (subjectId && qSubId === subjectId);
   });
 
-  if (state.selectedTopicId && state.selectedTopicId !== 'all') {
+  const selectedTopics = Array.isArray(state.selectedTopicKeys) ? state.selectedTopicKeys : [];
+  const selectedSubtopics = Array.isArray(state.selectedSubtopicKeys) ? state.selectedSubtopicKeys : [];
+
+  if (selectedTopics.length > 0 || selectedSubtopics.length > 0) {
+    questions = questions.filter(q => {
+      const qTopKey = (q.topicName || q.topic || '').trim().toLowerCase();
+      const qSubKey = (q.subtopic || '').trim().toLowerCase();
+      if (selectedTopics.includes(qTopKey)) return true;
+      if (qSubKey && selectedSubtopics.includes(`${qTopKey}::${qSubKey}`)) return true;
+      return false;
+    });
+  } else if (state.selectedTopicId && state.selectedTopicId !== 'all') {
     questions = questions.filter(q => {
       const qTopName = (q.topicName || q.topic || '').trim().toLowerCase();
       const qTopId = q.topicId || ('top-' + encodeURIComponent(qTopName));
@@ -359,18 +392,63 @@ function renderSubjectStudyView(subject, subjects = []) {
             </div>
           </div>
 
-          <!-- Centro: Filtros Compactos Inline (Assunto, Banca, Formato, Situação) -->
+          <!-- Centro: Filtros Compactos Inline (Assunto > Subassunto hierárquico, Banca, Formato, Situação) -->
           <div class="m2-study-toolbar__filters">
-            <select class="m2-study-select-sm" data-action="change-topic-filter" title="Filtrar por assunto" style="max-width:200px;">
-              <option value="all" ${state.selectedTopicId === 'all' ? 'selected' : ''}>
-                Todos os Assuntos (${allSubjectQuestions.length})
-              </option>
-              ${subject.topics.map(t => `
-                <option value="${t.id}" ${state.selectedTopicId === t.id ? 'selected' : ''}>
-                  ${t.name} (${t.count || t.questionsCount || 0})
-                </option>
-              `).join('')}
-            </select>
+            <div style="position:relative;">
+              ${(() => {
+                const selTopics = Array.isArray(state.selectedTopicKeys) ? state.selectedTopicKeys : [];
+                const selSubs = Array.isArray(state.selectedSubtopicKeys) ? state.selectedSubtopicKeys : [];
+                const totalSelected = selTopics.length + selSubs.length;
+                const labelText = totalSelected > 0
+                  ? `Assuntos (${totalSelected} selecionado${totalSelected > 1 ? 's' : ''})`
+                  : `Todos os Assuntos (${allSubjectQuestions.length})`;
+                return `
+                  <button type="button" class="m2-study-select-sm" data-action="toggle-topic-dropdown" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; max-width:240px; white-space:nowrap;">
+                    <span>${escapeHtml(labelText)}</span>
+                    ${icon(state.topicDropdownOpen ? 'chevron-up' : 'chevron-down', 13)}
+                  </button>
+                  ${state.topicDropdownOpen ? `
+                    <div class="m2-topic-hierarchy-dropdown" style="position:absolute; top:calc(100% + 6px); left:0; z-index:40; min-width:300px; max-width:380px; max-height:360px; overflow-y:auto; background:var(--bg-card); border:1px solid var(--border-color); border-radius:12px; padding:12px; box-shadow:0 16px 32px rgba(0,0,0,0.35);">
+                      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid var(--border-color);">
+                        <strong style="font-size:12px; color:var(--text-main);">Assuntos & Subassuntos</strong>
+                        <button type="button" class="m2-btn m2-btn-quiet m2-btn-sm" data-action="reset-topic-filter" style="font-size:11px; padding:2px 6px;">Limpar</button>
+                      </div>
+                      <div style="display:flex; flex-direction:column; gap:8px;">
+                        ${subject.topics.map(t => {
+                          const tKey = t.key || t.name.toLowerCase();
+                          const tSubs = Array.isArray(t.subtopics) ? t.subtopics : [];
+                          const isTopicChecked = selTopics.includes(tKey);
+                          return `
+                            <div class="m2-topic-tree-node">
+                              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600; color:var(--text-main);">
+                                <input type="checkbox" data-action="toggle-filter-topic" data-topic-key="${escapeHtml(tKey)}" ${isTopicChecked ? 'checked' : ''} style="accent-color:var(--accent-teal);">
+                                <span style="flex:1;">${escapeHtml(t.name)}</span>
+                                <span style="font-size:11px; color:var(--text-muted);">(${t.count || 0})</span>
+                              </label>
+                              ${tSubs.length > 0 ? `
+                                <div style="padding-left:22px; margin-top:5px; display:flex; flex-direction:column; gap:4px; border-left:1px dashed var(--border-color); margin-left:7px;">
+                                  ${tSubs.map(st => {
+                                    const fullSubKey = `${tKey}::${st.key}`;
+                                    const isSubChecked = isTopicChecked || selSubs.includes(fullSubKey);
+                                    return `
+                                      <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12px; color:var(--text-muted);">
+                                        <input type="checkbox" data-action="toggle-filter-subtopic" data-topic-key="${escapeHtml(tKey)}" data-subtopic-key="${escapeHtml(st.key)}" ${isSubChecked ? 'checked' : ''} style="accent-color:var(--accent-teal);">
+                                        <span style="flex:1;">${escapeHtml(st.name)}</span>
+                                        <span style="font-size:11px;">(${st.count || 0})</span>
+                                      </label>
+                                    `;
+                                  }).join('')}
+                                </div>
+                              ` : ''}
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+                `;
+              })()}
+            </div>
 
             <select class="m2-study-select-sm" data-action="change-board-filter" title="Filtrar por banca examinadora" style="max-width:140px;">
               <option value="all" ${!state.questionBoardFilter || state.questionBoardFilter === 'all' ? 'selected' : ''}>Banca: Todas</option>
@@ -448,7 +526,7 @@ function renderSubjectStudyView(subject, subjects = []) {
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                   <span class="m2-pill m2-pill-teal">${q.board} · ${q.year}</span>
                   <span class="m2-pill m2-pill-gray">${q.role}</span>
-                  <span class="m2-pill m2-pill-gray" title="Assunto do Edital">${q.topicName}</span>
+                  <span class="m2-pill m2-pill-gray" title="Assunto e Subassunto">${escapeHtml(q.topicName || 'Geral')}${q.subtopic ? ` › ${escapeHtml(q.subtopic)}` : ''}</span>
                   <span class="m2-pill ${q.level === 'facil' ? 'm2-pill-green' : q.level === 'medio' ? 'm2-pill-amber' : 'm2-pill-rose'}">
                     Dificuldade: ${q.difficulty}
                   </span>

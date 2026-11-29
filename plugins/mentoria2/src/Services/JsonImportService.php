@@ -317,6 +317,7 @@ class JsonImportService implements JsonImportServiceInterface
                     $explanation = ($q['explanation'] ?? $q['explicacao'] ?? $q['explicação'] ?? $q['comentario'] ?? $q['comentário'] ?? $q['justificativa'] ?? null) ?: null;
                     $subject = trim((string) ($q['subject'] ?? $q['materia'] ?? $q['matéria'] ?? $q['disciplina'] ?? 'Geral'));
                     $topic = ($q['topic'] ?? $q['topico'] ?? $q['tópico'] ?? $q['assunto'] ?? null) ?: null;
+                    $subtopic = ($q['subtopic'] ?? $q['subtopico'] ?? $q['subtópico'] ?? $q['subassunto'] ?? null) ?: null;
                     $difficulty = ($q['difficulty'] ?? $q['dificuldade'] ?? 'Média') ?: 'Média';
                     $rawAlternatives = $q['alternatives'] ?? $q['alternativas'] ?? $q['opcoes'] ?? $q['opções'] ?? null;
                     if (is_string($rawAlternatives)) {
@@ -345,7 +346,8 @@ class JsonImportService implements JsonImportServiceInterface
                         'id' => $qId,
                         'tenant_id' => $tenantId,
                         'subject' => $subject !== '' ? $subject : 'Geral',
-                        'topic' => $topic,
+                        'topic' => $topic ? trim((string) $topic) : null,
+                        'subtopic' => $subtopic ? trim((string) $subtopic) : null,
                         'difficulty' => $difficulty,
                         'type' => $qType,
                         'prompt' => $prompt,

@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=6f95a8ce37f7';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=2d3e61dcd987';
 
 export function renderTopbar() {
     const unread = Number(window.M2Data?.notifications?.unread_count || 0);
@@ -1630,6 +1630,7 @@ export   function renderFloatingMiniTimer() {
       const correct = draft ? draft.correct : (q?.correct_answer || q?.answer || 'A');
       const subjectVal = draft ? draft.subject : (q?.subjectName || q?.subject || '');
       const topicVal = draft ? draft.topic : (q?.topicName || q?.topic || '');
+      const subtopicVal = draft ? draft.subtopic : (q?.subtopic || '');
       const boardVal = draft ? draft.board : (q?.board || '');
       const promptVal = draft ? draft.prompt : (q?.statement || q?.prompt || '');
       const explanationVal = draft ? draft.explanation : (q?.explanation || '');
@@ -1655,17 +1656,21 @@ export   function renderFloatingMiniTimer() {
             </div>
 
             <form style="display:flex; flex-direction:column; gap:12px; margin-top:14px;" onsubmit="event.preventDefault();">
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
                 <div>
                   <label style="font-size:12px; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Disciplina / Matéria:</label>
-                  <input type="text" id="m2-qf-subject" list="m2-qf-subject-list" class="m2-field-input" value="${escapeHtml(subjectVal)}" placeholder="Ex: Direito Constitucional" style="width:100%; padding:8px 12px; border-radius:var(--radius-md); background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;" required />
+                  <input type="text" id="m2-qf-subject" list="m2-qf-subject-list" class="m2-field-input" value="${escapeHtml(subjectVal)}" placeholder="Ex: Direito Penal" style="width:100%; padding:8px 12px; border-radius:var(--radius-md); background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;" required />
                   <datalist id="m2-qf-subject-list">
                     ${subjects.map(s => `<option value="${escapeHtml(s.name)}"></option>`).join('')}
                   </datalist>
                 </div>
                 <div>
                   <label style="font-size:12px; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Assunto / Tópico:</label>
-                  <input type="text" id="m2-qf-topic" class="m2-field-input" value="${escapeHtml(topicVal)}" placeholder="Ex: Direitos Individuais (Art. 5º)" style="width:100%; padding:8px 12px; border-radius:var(--radius-md); background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;" />
+                  <input type="text" id="m2-qf-topic" class="m2-field-input" value="${escapeHtml(topicVal)}" placeholder="Ex: Código Penal" style="width:100%; padding:8px 12px; border-radius:var(--radius-md); background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;" />
+                </div>
+                <div>
+                  <label style="font-size:12px; font-weight:600; color:var(--text-muted); display:block; margin-bottom:4px;">Subassunto (opcional):</label>
+                  <input type="text" id="m2-qf-subtopic" class="m2-field-input" value="${escapeHtml(subtopicVal)}" placeholder="Ex: Furto" style="width:100%; padding:8px 12px; border-radius:var(--radius-md); background:var(--bg-card); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;" />
                 </div>
               </div>
 

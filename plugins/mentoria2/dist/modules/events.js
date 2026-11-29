@@ -13,29 +13,29 @@ import {
   hydrateDataFromPayload,
   getAnnouncements,
   saveAnnouncements
-} from './core.js?v=6f95a8ce37f7';
-import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=6f95a8ce37f7';
-import { getFilteredStudyQuestions } from './study.js?v=6f95a8ce37f7';
-import { renderAudienceSelector } from './shell.js?v=6f95a8ce37f7';
-import { exportDiagrammedPdf } from './curriculum.js?v=6f95a8ce37f7';
-import { handleNavigationEvent } from './controllers/navigation-controller.js?v=6f95a8ce37f7';
-import { handleRadarAction } from './controllers/radar-controller.js?v=6f95a8ce37f7';
-import { handlePlanningAction } from './controllers/planning-controller.js?v=6f95a8ce37f7';
-import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=6f95a8ce37f7';
-import { handlePracticeAction } from './controllers/practice-controller.js?v=6f95a8ce37f7';
-import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=6f95a8ce37f7';
-import { handleResourcesAction } from './controllers/resources-controller.js?v=6f95a8ce37f7';
-import { handleAssessmentAction } from './controllers/assessment-controller.js?v=6f95a8ce37f7';
-import { handleEssayAction } from './controllers/essay-controller.js?v=6f95a8ce37f7';
-import { handleAiAction } from './controllers/ai-controller.js?v=6f95a8ce37f7';
+} from './core.js?v=2d3e61dcd987';
+import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=2d3e61dcd987';
+import { getFilteredStudyQuestions } from './study.js?v=2d3e61dcd987';
+import { renderAudienceSelector } from './shell.js?v=2d3e61dcd987';
+import { exportDiagrammedPdf } from './curriculum.js?v=2d3e61dcd987';
+import { handleNavigationEvent } from './controllers/navigation-controller.js?v=2d3e61dcd987';
+import { handleRadarAction } from './controllers/radar-controller.js?v=2d3e61dcd987';
+import { handlePlanningAction } from './controllers/planning-controller.js?v=2d3e61dcd987';
+import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=2d3e61dcd987';
+import { handlePracticeAction } from './controllers/practice-controller.js?v=2d3e61dcd987';
+import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=2d3e61dcd987';
+import { handleResourcesAction } from './controllers/resources-controller.js?v=2d3e61dcd987';
+import { handleAssessmentAction } from './controllers/assessment-controller.js?v=2d3e61dcd987';
+import { handleEssayAction } from './controllers/essay-controller.js?v=2d3e61dcd987';
+import { handleAiAction } from './controllers/ai-controller.js?v=2d3e61dcd987';
 import {
   handleMentorAction,
   handleMentorChange,
   handleMentorInput,
   updateAudienceDOM
-} from './controllers/mentor-controller.js?v=6f95a8ce37f7';
-import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=6f95a8ce37f7';
-import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=6f95a8ce37f7';
+} from './controllers/mentor-controller.js?v=2d3e61dcd987';
+import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=2d3e61dcd987';
+import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=2d3e61dcd987';
 
 function planningBase() {
   const tenantId = state.tenantId || 1;
@@ -405,6 +405,11 @@ export function setupEvents() {
       if (sb) sb.classList.toggle('open');
     }
     else if (action === 'toggle-sidebar-collapse') {
+      if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+        const sb = document.getElementById('m2-sidebar');
+        if (sb) sb.classList.remove('open');
+        return;
+      }
       state.sidebarCollapsed = !state.sidebarCollapsed;
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('m2_sidebar_collapsed', String(state.sidebarCollapsed));
@@ -736,6 +741,9 @@ export function setupEvents() {
       if (selectedId) {
         state.selectedSubjectId = selectedId;
         state.selectedTopicId = 'all';
+        state.selectedTopicKeys = [];
+        state.selectedSubtopicKeys = [];
+        state.topicDropdownOpen = false;
         state.questionDifficultyFilter = 'all';
         state.currentQuestionIndex = 0;
         state.selectedOption = null;
