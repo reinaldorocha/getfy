@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=2365fe033e64';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=2365fe033e64';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=482273c061f0';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=482273c061f0';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -697,121 +697,6 @@ export function viewToday() {
           </div>
         </div>
 
-      </div>
-
-      <!-- SEÇÃO DE ATALHOS RÁPIDOS PARA OS MÓDULOS DA MENTORIA -->
-      <div style="margin-bottom:24px;">
-        <div class="m2-today-section-header">
-          <div>
-            <h2 class="m2-today-section-title">
-              ${icon('layout-grid', 18, 'text-teal')} Módulos da Mentoria
-            </h2>
-            <span class="m2-today-section-subtitle">
-              Atalhos rápidos para todas as ferramentas do seu ecossistema de aprovação
-            </span>
-          </div>
-        </div>
-
-        <div class="m2-today-modules-grid">
-          <!-- 1. Edital Verticalizado -->
-          <div class="m2-today-module-card" data-nav="syllabus">
-            <div class="m2-today-module-icon-box" style="background:rgba(16, 185, 129, 0.12); color:#10b981;">
-              ${icon('list-tree', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Edital Verticalizado</h4>
-              <p class="m2-today-module-desc">Raio-X de conteúdos, tríade de estudos (teoria, lei seca e resumo) e progresso.</p>
-            </div>
-          </div>
-
-          <!-- 2. Banco de Questões -->
-          <div class="m2-today-module-card" data-nav="questions">
-            <div class="m2-today-module-icon-box" style="background:rgba(59, 130, 246, 0.12); color:#3b82f6;">
-              ${icon('circle-help', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Banco de Questões</h4>
-              <p class="m2-today-module-desc">Milhares de questões comentadas com filtros de banca, cargo, ano e disciplina.</p>
-            </div>
-          </div>
-
-          <!-- 3. Caderno de Erros -->
-          <div class="m2-today-module-card" data-nav="error-notebook">
-            <div class="m2-today-module-icon-box" style="background:rgba(239, 68, 68, 0.12); color:#ef4444;">
-              ${icon('alert-triangle', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Caderno de Erros</h4>
-              <p class="m2-today-module-desc">Revisão comparativa com a alternativa errada marcada vs gabarito oficial comentado.</p>
-            </div>
-          </div>
-
-          <!-- 4. Revisões Periódicas -->
-          <div class="m2-today-module-card" data-nav="reviews">
-            <div class="m2-today-module-icon-box" style="background:rgba(245, 158, 11, 0.12); color:#f59e0b;">
-              ${icon('calendar-sync', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Revisões Periódicas</h4>
-              <p class="m2-today-module-desc">Algoritmo espaçado SM-2 para combater a curva do esquecimento nos momentos certos.</p>
-            </div>
-          </div>
-
-          <!-- 5. Oficina de Redação IA -->
-          <div class="m2-today-module-card" data-nav="redacao">
-            <div class="m2-today-module-icon-box" style="background:rgba(139, 92, 246, 0.12); color:#8b5cf6;">
-              ${icon('pen-tool', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Oficina de Redação IA</h4>
-              <p class="m2-today-module-desc">Envie seu texto dissertativo e receba espelho com correção por critérios da banca.</p>
-            </div>
-          </div>
-
-          <!-- 6. Flashcards Oficiais -->
-          <div class="m2-today-module-card" data-nav="flashcards">
-            <div class="m2-today-module-icon-box" style="background:rgba(6, 182, 212, 0.12); color:#06b6d4;">
-              ${icon('layers', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Flashcards</h4>
-              <p class="m2-today-module-desc">Baralhos inteligentes de memorização ativa para prazos, fórmulas e súmulas.</p>
-            </div>
-          </div>
-
-          <!-- 7. Simulados Cronometrados -->
-          <div class="m2-today-module-card" data-nav="mock-exams">
-            <div class="m2-today-module-icon-box" style="background:rgba(99, 102, 241, 0.12); color:#6366f1;">
-              ${icon('clipboard-list', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Simulados</h4>
-              <p class="m2-today-module-desc">Provas com cronômetro regressivo, pontuação Cebraspe e diagnóstico de nota de corte.</p>
-            </div>
-          </div>
-
-          <!-- 8. Minhas Anotações -->
-          <div class="m2-today-module-card" data-nav="notebooks">
-            <div class="m2-today-module-icon-box" style="background:rgba(16, 185, 129, 0.12); color:#10b981;">
-              ${icon('notebook-pen', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Minhas Anotações</h4>
-              <p class="m2-today-module-desc">Editor interativo estilo Word em linha única para fichamentos e esquemas.</p>
-            </div>
-          </div>
-
-          <!-- 9. Meus Cursos & PDFs -->
-          <div class="m2-today-module-card" data-nav="courses">
-            <div class="m2-today-module-icon-box" style="background:rgba(236, 72, 153, 0.12); color:#ec4899;">
-              ${icon('book-open', 22)}
-            </div>
-            <div class="m2-today-module-info">
-              <h4 class="m2-today-module-title">Meus Cursos & Materiais</h4>
-              <p class="m2-today-module-desc">Acesse videoaulas, apostilas e materiais didáticos recomendados pelo mentor.</p>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   `;
