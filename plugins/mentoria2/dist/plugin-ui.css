@@ -8546,14 +8546,23 @@ textarea:focus-visible {
   text-transform: capitalize;
 }
 .m2-today-greeting {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
   font-size: 26px;
   font-weight: 800;
   color: var(--text-main);
   letter-spacing: -0.5px;
   margin: 0 0 4px;
 }
+.m2-today-greeting-target {
+  display: inline-flex;
+  align-items: center;
+  color: #ffffff;
+}
 .m2-today-quote {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--text-muted);
   font-style: italic;
   margin: 0;

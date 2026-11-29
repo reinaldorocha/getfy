@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=665d9110d727';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=665d9110d727';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=2365fe033e64';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=2365fe033e64';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -473,7 +473,10 @@ export function viewToday() {
               ${icon('shield', 13)} ${escapeHtml(activeContest.name)}
             </span>
           </div>
-          <h1 class="m2-today-greeting">Olá, ${escapeHtml(studentFirstName)}! 🎯</h1>
+          <h1 class="m2-today-greeting">
+            <span>Olá, ${escapeHtml(studentFirstName)}!</span>
+            <span class="m2-today-greeting-target" aria-hidden="true">${icon('target', 24)}</span>
+          </h1>
           <p class="m2-today-quote">✨ "A constância diária transforma o esforço silencioso em nome publicado no Diário Oficial."</p>
         </div>
         <div class="m2-today-hero-actions">
