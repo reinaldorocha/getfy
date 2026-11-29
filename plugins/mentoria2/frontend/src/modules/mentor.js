@@ -1909,12 +1909,12 @@ export function viewMentorProducts() {
         <!-- CONTEÚDO DA ABA 1: GERAL & MARCA -->
         ${activeTab === 'general' ? `
           <div class="m2-settings-grid">
-            <!-- Card de Marca & Textos -->
+            <!-- Card de Logo do Ambiente -->
             <section class="m2-card m2-brand-settings-card">
               <div class="m2-settings-card-heading">
                 <div>
-                  <h2 class="m2-card-title">${icon('award', 18)} Marca & Textos do Ambiente</h2>
-                  <p>Personalize a logo e os textos exibidos no canto superior do painel e da área do aluno.</p>
+                  <h2 class="m2-card-title">${icon('award', 18)} Logo do Ambiente</h2>
+                  <p>Personalize a logo exibida no topo do menu lateral do painel do mentor e da área do aluno.</p>
                 </div>
               </div>
 
@@ -1922,7 +1922,7 @@ export function viewMentorProducts() {
               <div style="margin-top:14px; padding:14px; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-md);">
                 <label class="m2-field-label" style="font-weight:600; margin-bottom:8px;">Logo do ambiente</label>
                 <div style="display:flex; align-items:center; gap:16px; margin-top:8px; flex-wrap:wrap;">
-                  <div class="m2-logo-settings-preview ${logoPreview ? 'is-visible' : ''}" style="width:54px; height:54px; border-radius:var(--radius-md); border:1px dashed var(--border-color); display:grid; place-items:center; background:var(--bg-card); overflow:hidden;">
+                  <div class="m2-logo-settings-preview ${logoPreview ? 'is-visible' : ''}" style="width:220px; max-width:100%; aspect-ratio:1024 / 399; border-radius:var(--radius-md); border:1px dashed var(--border-color); display:grid; place-items:center; background:var(--bg-card); overflow:hidden; padding:4px;">
                     ${logoPreview || icon('image', 24)}
                   </div>
                   <div>
@@ -1931,37 +1931,8 @@ export function viewMentorProducts() {
                       <button type="button" class="m2-btn m2-btn-primary m2-btn-sm" data-action="choose-platform-logo">${icon('upload', 14)} Enviar logo</button>
                       <button type="button" class="m2-btn m2-btn-secondary m2-btn-sm" data-action="remove-platform-logo" ${logoPreview ? '' : 'hidden'}>Remover logo</button>
                     </div>
-                    <p class="m2-form-hint" style="margin-top:6px;">JPG, PNG, WebP ou SVG de até 5 MB. Exibida no canto superior do menu lateral.</p>
+                    <p class="m2-form-hint" style="margin-top:6px;">JPG, PNG, WebP ou SVG de até 5 MB. Proporção recomendada: <strong>1024 × 399 px</strong> (~2,6:1 horizontal).</p>
                   </div>
-                </div>
-              </div>
-
-              <!-- Campos de Personalização de Textos com Alto Contraste -->
-              <div style="display:flex; flex-direction:column; gap:16px; margin-top:20px;">
-                <label class="m2-field-label">
-                  <span style="font-size:13px; font-weight:700; color:var(--text-main);">Nome Principal da Plataforma / Marca *</span>
-                  <input id="m2-branding-brand-name" class="m2-input" type="text" value="${escapeHtml(branding.brand_name || 'Mentoria 2.0')}" placeholder="Ex.: Minha Mentoria Concursos" maxlength="60">
-                  <small>Substitui o nome exibido no topo da barra lateral e no título do sistema.</small>
-                </label>
-
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-                  <label class="m2-field-label">
-                    <span style="font-size:13px; font-weight:700; color:var(--text-main);">Rótulo da Área do Aluno</span>
-                    <input id="m2-branding-student-label" class="m2-input" type="text" value="${escapeHtml(branding.student_area_label || 'Área do Aluno')}" placeholder="Ex.: Área do Aluno" maxlength="60">
-                    <small>Exibido no cabeçalho e menu na visão do estudante.</small>
-                  </label>
-
-                  <label class="m2-field-label">
-                    <span style="font-size:13px; font-weight:700; color:var(--text-main);">Rótulo do Painel do Mentor</span>
-                    <input id="m2-branding-mentor-label" class="m2-input" type="text" value="${escapeHtml(branding.mentor_panel_label || 'Painel do Mentor')}" placeholder="Ex.: Painel do Mentor" maxlength="60">
-                    <small>Exibido no cabeçalho e menu na visão do mentor/gestor.</small>
-                  </label>
-                </div>
-
-                <div style="display:flex; justify-content:flex-end; margin-top:6px;">
-                  <button type="button" class="m2-btn m2-btn-primary" data-action="save-platform-branding" style="display:inline-flex; align-items:center; gap:8px; font-weight:700;">
-                    ${icon('check', 15)} Salvar Textos da Marca
-                  </button>
                 </div>
               </div>
             </section>

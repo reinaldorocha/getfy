@@ -3,7 +3,7 @@
  * Manages questions, active study sessions, mock exams, and error notebooks.
  */
 
-import { state } from '../core.js?v=69eae0582952';
+import { state } from '../core.js?v=665d9110d727';
 
 class PracticeStore {
   get questions() {

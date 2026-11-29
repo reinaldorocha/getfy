@@ -126,12 +126,14 @@ export function renderDesktopNotification() {
 
       return `
         <aside class="m2-sidebar ${state.sidebarCollapsed ? 'collapsed' : ''}" id="m2-sidebar">
-          <div class="m2-brand">
+          <div class="m2-brand${platformLogo ? ' m2-brand-has-logo' : ''}">
             ${brandmarkHtml}
+            ${platformLogo ? '' : `
             <div class="m2-brand-text">
               <span class="m2-brand-name">${escapeHtml(brandName)}</span>
               <span class="m2-brand-badge">${escapeHtml(mentorBadge)}</span>
             </div>
+            `}
             <button type="button" class="m2-sidebar-collapse-toggle" data-action="toggle-sidebar-collapse" title="${state.sidebarCollapsed ? 'Expandir menu lateral' : 'Encolher menu lateral'}" aria-label="Recolher ou expandir menu lateral">
               ${icon(state.sidebarCollapsed ? 'chevron-right' : 'chevron-left', 14)}
             </button>
@@ -207,12 +209,14 @@ export function renderDesktopNotification() {
 
     return `
       <aside class="m2-sidebar ${state.sidebarCollapsed ? 'collapsed' : ''}" id="m2-sidebar">
-        <div class="m2-brand">
+        <div class="m2-brand${platformLogo ? ' m2-brand-has-logo' : ''}">
           ${brandmarkHtml}
+          ${platformLogo ? '' : `
           <div class="m2-brand-text">
             <span class="m2-brand-name">${escapeHtml(brandName)}</span>
             <span class="m2-brand-badge">${escapeHtml(studentBadge)}</span>
           </div>
+          `}
           <button type="button" class="m2-sidebar-collapse-toggle" data-action="toggle-sidebar-collapse" title="${state.sidebarCollapsed ? 'Expandir menu lateral' : 'Encolher menu lateral'}" aria-label="Recolher ou expandir menu lateral">
             ${icon(state.sidebarCollapsed ? 'chevron-right' : 'chevron-left', 14)}
           </button>

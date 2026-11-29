@@ -3802,6 +3802,11 @@ textarea:focus-visible {
   padding: 6px 8px;
 }
 
+.m2-brand.m2-brand-has-logo {
+  padding: 4px;
+  gap: 8px;
+}
+
 .m2-brandmark {
   width: 36px;
   height: 36px;
@@ -3813,21 +3818,28 @@ textarea:focus-visible {
 }
 
 .m2-brandmark-has-logo {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: auto;
+  aspect-ratio: 1024 / 399;
+  max-height: 76px;
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
   display: flex !important;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   overflow: hidden;
 }
 
 .m2-brand-logo-img {
   width: 100%;
   height: 100%;
-  max-width: 36px;
-  max-height: 36px;
+  max-width: 100%;
+  max-height: 76px;
   object-fit: contain;
+  object-position: left center;
   display: block;
   border-radius: var(--radius-sm);
 }
@@ -3881,6 +3893,17 @@ textarea:focus-visible {
   justify-content: center;
   padding: 6px 0;
   gap: 8px;
+}
+
+.m2-sidebar.collapsed .m2-brandmark-has-logo {
+  flex: none;
+  width: 54px;
+  max-height: 24px;
+  justify-content: center;
+}
+
+.m2-sidebar.collapsed .m2-brand-logo-img {
+  object-position: center;
 }
 
 .m2-sidebar.collapsed .m2-brand-text,
