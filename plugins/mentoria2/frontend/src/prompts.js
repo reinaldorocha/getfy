@@ -38,40 +38,43 @@ export const QUESTIONS_PROMPT = `Crie questões de concurso no formato JSON estr
 Responda APENAS com JSON puro, sem markdown ou texto externo.
 
 Antes de gerar o JSON, use estas informações:
-- DISCIPLINA (Matéria macro do edital): [Ex: Legislação / Língua Portuguesa / Direito Constitucional / Matemática]
-- ASSUNTO / LEI (Nome da lei ou tópico específico): [Ex: Lei de Execução Penal (LEP - Lei 7.210/1984) / Interpretação de Texto]
+- DISCIPLINA (Matéria macro do edital): [Ex: Direito Penal / Legislação / Língua Portuguesa / Matemática]
+- ASSUNTO / LEI (Nome da lei ou tópico específico): [Ex: Código Penal / Lei de Execução Penal (LEP - Lei 7.210/1984) / Interpretação de Texto]
+- SUBASSUNTO (opcional — subtópico dentro do assunto): [Ex: Furto / Crimes contra a Fé Pública / Crase Proibida]
 - QUANTIDADE DE QUESTÕES: [Ex: 30]
 - BANCA, CARGO E NÍVEL (opcional): [Ex: Cebraspe / Polícia Penal / Médio]
 - MATERIAL-BASE: cole o texto abaixo OU ANEXE O PDF NESTE CHAT.
 
-Gere exatamente a quantidade solicitada, com disciplina e assunto coerentes com o conteúdo fornecido.
+Gere exatamente a quantidade solicitada, com disciplina, assunto e (quando aplicável) subassunto coerentes com o conteúdo fornecido.
 
 Formato obrigatório:
 
 {
   "questoes": [
     {
-      "disciplina": "Legislação",
-      "assunto": "Lei de Execução Penal (LEP - Lei 7.210/1984)",
+      "disciplina": "Direito Penal",
+      "assunto": "Código Penal",
+      "subassunto": "Furto",
       "tipo": "multipla_escolha",
-      "enunciado": "Segundo a Lei de Execução Penal, a execução penal tem por objetivo:",
+      "enunciado": "Sobre o crime de furto previsto no Código Penal, assinale a alternativa correta:",
       "alternativas": [
-        "Punir o condenado exclusivamente mediante seu isolamento social.",
-        "Efetivar as disposições da sentença ou decisão criminal e proporcionar condições para a integração social do condenado e do internado.",
-        "Reexaminar obrigatoriamente a condenação antes do cumprimento da pena.",
-        "Substituir todas as penas privativas de liberdade por medidas de segurança."
+        "Exige emprego de violência ou grave ameaça à pessoa.",
+        "Consiste na subtração de coisa alheia móvel para si ou para outrem.",
+        "Não admite forma qualificada pelo concurso de agentes.",
+        "Aplica-se apenas a bens imóveis registrados."
       ],
       "respostaCorreta": "B",
-      "explicacao": "O art. 1º da Lei nº 7.210/1984 prevê a efetivação da decisão criminal e a criação de condições para a integração social do condenado e do internado.",
+      "explicacao": "O art. 155 do Código Penal tipifica o furto como subtrair, para si ou para outrem, coisa alheia móvel.",
       "alcance": "global"
     }
   ]
 }
 
 Regras obrigatórias:
-1. HIERARQUIA DE DISCIPLINA E ASSUNTO:
-   - "disciplina": DEVE ser a MATÉRIA MACRO (Ex.: "Legislação", "Língua Portuguesa", "Matemática", "Direito Constitucional", "Direito Penal", "Informática"). NUNCA crie disciplinas fragmentadas ou inventadas como "Direito de Execução Penal", "Direito de Trânsito", etc. Use a disciplina macro informada pelo usuário.
-   - "assunto": DEVE ser o NOME DA LEI, ESTATUTO OU TÓPICO DO EDITAL (Ex.: "Lei de Execução Penal (LEP - Lei 7.210/1984)", "Código de Trânsito Brasileiro", "Interpretação de Texto", "Verbos", "Crase", "Regra de Três"). Todas as questões deste mesmo bloco devem manter o MESMO nome de assunto para agrupamento correto.
+1. HIERARQUIA DE DISCIPLINA, ASSUNTO E SUBASSUNTO:
+   - "disciplina": DEVE ser a MATÉRIA MACRO (Ex.: "Direito Penal", "Legislação", "Língua Portuguesa", "Matemática", "Direito Constitucional", "Informática"). NUNCA crie disciplinas fragmentadas ou inventadas como "Direito de Execução Penal", "Direito de Trânsito", etc. Use a disciplina macro informada pelo usuário.
+   - "assunto": DEVE ser o NOME DA LEI, ESTATUTO OU TÓPICO DO EDITAL (Ex.: "Código Penal", "Lei de Execução Penal (LEP - Lei 7.210/1984)", "Código de Trânsito Brasileiro", "Interpretação de Texto", "Verbos", "Crase", "Regra de Três"). Todas as questões deste mesmo bloco devem manter o MESMO nome de assunto para agrupamento correto.
+   - "subassunto" (opcional): use quando o material tratar de um recorte específico dentro do assunto (Ex.: "Furto" dentro de "Código Penal", ou "Crase Proibida" dentro de "Crase"). Se não houver subdivisão clara, omita "subassunto" ou envie null.
 2. Em múltipla escolha, escreva somente o texto das alternativas: NUNCA inclua A), B), C), D), números, hífens ou marcadores. A plataforma cria as letras automaticamente.
 3. "respostaCorreta" deve conter somente a letra da alternativa correta, como "B".
 4. Para tipo "certo_errado", não envie "alternativas"; use "respostaCorreta" como "Certo" ou "Errado".

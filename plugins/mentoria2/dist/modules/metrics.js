@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, formatTimer } from './core.js?v=2d3e61dcd987';
+import { state, icon, escapeHtml, formatTimer } from './core.js?v=69eae0582952';
 
 export   function viewProgress() {
     const student = window.M2Data.student || {};
