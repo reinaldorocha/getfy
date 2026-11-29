@@ -440,12 +440,49 @@ class AccessService
                 $progressPercent = $progressService->completionPercent($product, $student);
                 $continueWatching = $progressService->latestContinueWatching($product, $student);
 
-                $sections = $product->memberSections()->get();
+                $sections = $product->memberSections()->with(['modules' => function ($q): void {
+                    $q->orderBy('position');
+                }])->orderBy('position')->get();
                 $sectionsCount = $sections->count();
-                $modulesCount = \App\Models\MemberModule::whereIn('member_section_id', $sections->pluck('id'))->count();
-
                 $slug = $product->checkout_slug ?: $product->slug;
                 $memberAreaPath = '/m/' . $slug;
+
+                $moduleIds = $sections->flatMap(fn ($s) => $s->modules->pluck('id'))->values();
+                $lessonCounts = $moduleIds->isNotEmpty()
+                    ? DB::table('member_lessons')
+                        ->whereIn('member_module_id', $moduleIds)
+                        ->select('member_module_id', DB::raw('COUNT(*) as cnt'))
+                        ->groupBy('member_module_id')
+                        ->pluck('cnt', 'member_module_id')
+                    : collect();
+
+                $modules = [];
+                foreach ($sections as $section) {
+                    foreach ($section->modules as $mod) {
+                        $rawThumb = trim((string) ($mod->thumbnail ?? ''));
+                        $thumbUrl = null;
+                        if ($rawThumb !== '') {
+                            if (str_starts_with($rawThumb, 'http://') || str_starts_with($rawThumb, 'https://') || str_starts_with($rawThumb, '/')) {
+                                $thumbUrl = $rawThumb;
+                            } elseif ($storage->exists($rawThumb)) {
+                                $thumbUrl = $storage->url($rawThumb);
+                            } else {
+                                $thumbUrl = '/storage/' . ltrim($rawThumb, '/');
+                            }
+                        }
+
+                        $modules[] = [
+                            'id' => (int) $mod->id,
+                            'title' => (string) $mod->title,
+                            'description' => $mod->description ? (string) $mod->description : null,
+                            'section_title' => (string) $section->title,
+                            'thumbnail_url' => $thumbUrl,
+                            'lessons_count' => (int) ($lessonCounts->get($mod->id) ?? 0),
+                            'url' => url($memberAreaPath . '/modulo/' . $mod->id),
+                        ];
+                    }
+                }
+                $modulesCount = count($modules);
 
                 return [
                     'id' => (string) $product->id,
@@ -464,6 +501,7 @@ class AccessService
                     'progress_percent' => $progressPercent,
                     'modules_count' => $modulesCount,
                     'sections_count' => $sectionsCount,
+                    'modules' => $modules,
                     'continue_watching' => $continueWatching ? [
                         'lesson_title' => $continueWatching['lesson_title'] ?? '',
                         'module_title' => $continueWatching['module_title'] ?? '',

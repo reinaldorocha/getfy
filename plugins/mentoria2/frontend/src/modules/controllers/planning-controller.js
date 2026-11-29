@@ -127,7 +127,7 @@ export function handlePlanningAction({
     const draft = capturePlanDraft();
     if (!draft.contestId) { showToast('Escolha um concurso antes de gerar o plano.', 'error'); return true; }
     const configuration = planConfiguration(draft);
-    configuration.use_ai = state.scheduleGenMode === 'ai';
+    configuration.use_ai = false;
     const weeklyHours = Object.values(draft.hours).reduce((sum, value) => sum + (Number(value) || 0), 0);
     if (weeklyHours <= 0) { showToast('Informe pelo menos uma hora disponivel na semana.', 'error'); return true; }
     showToast('Calculando seu plano de estudos...', 'info');
@@ -200,6 +200,57 @@ export function handlePlanningAction({
     state.calendarDay = actionBtn.dataset.date || calendarKey(new Date());
     state.modal = 'calendar-day';
     render();
+    return true;
+  }
+
+  if (action === 'toggle-course-modules') {
+    const courseId = actionBtn.dataset.courseId;
+    if (!courseId) return true;
+    const courses = window.M2Data.courses || [];
+    const currentMap = { ...(state.expandedCourses || {}) };
+    const defaultOpen = courses[0] && String(courses[0].id) === String(courseId);
+    const currentVal = currentMap[courseId] !== undefined ? Boolean(currentMap[courseId]) : defaultOpen;
+    currentMap[courseId] = !currentVal;
+    state.expandedCourses = currentMap;
+    render();
+    return true;
+  }
+
+  if (action === 'open-configure-planning') {
+    const cfg = window.M2Data.schedule?.configuration || {};
+    state.configurePlanningHours = { ...(cfg.hours || cfg.horas || { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }) };
+    state.replanFromDate = calendarKey(new Date());
+    state.modal = 'configure-planning';
+    render();
+    return true;
+  }
+
+  if (action === 'save-configure-planning') {
+    const hours = {};
+    document.querySelectorAll('.m2-cfg-day-hour').forEach(inp => {
+      const day = inp.dataset.day;
+      if (day) hours[day] = Math.max(0, Math.min(24, Number(inp.value || 0)));
+    });
+    const fromDate = document.getElementById('m2-cfg-from-date')?.value || calendarKey(new Date());
+    api(`${planningBase()}/schedules/reprogram`, {
+      method: 'POST',
+      body: JSON.stringify({
+        contest_id: state.contestId || null,
+        from_date: fromDate,
+        hours
+      })
+    }).then(result => {
+      state.modal = null;
+      state.replanned = true;
+      return api(`${planningBase()}/data?contest_id=${encodeURIComponent(state.contestId || '')}`)
+        .then(hydrateDataFromPayload)
+        .then(() => loadPlanningCalendar())
+        .then(() => result);
+    }).then(result => {
+      showToast(`Planejamento atualizado! ${result.reprogrammed || 0} tarefa(s) pendente(s) replanejada(s), concluídos preservados.`, 'success');
+    }).catch(err => {
+      showToast(err.message || 'Não foi possível replanejar com as novas horas/dias. Verifique se há um cronograma ativo.', 'error');
+    });
     return true;
   }
 

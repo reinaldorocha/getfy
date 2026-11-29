@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=5f31c44948bd';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=6f95a8ce37f7';
 
 export function renderTopbar() {
     const unread = Number(window.M2Data?.notifications?.unread_count || 0);
@@ -190,6 +190,7 @@ export function renderDesktopNotification() {
     ] : [
       { id: 'today', label: 'Início', icon: 'house' },
       { id: 'planning', label: 'Planejamento', icon: 'calendar-days' },
+      { id: 'courses', label: 'Meus Cursos', icon: 'book-open' },
       { id: 'syllabus', label: 'Edital Verticalizado', icon: 'list-tree' },
       { id: 'questions', label: 'Banco de Questões', icon: 'circle-help' },
       { id: 'redacao', label: 'Oficina de Redação (IA)', icon: 'pen-tool' },
@@ -199,7 +200,6 @@ export function renderDesktopNotification() {
       { id: 'error-notebook', label: 'Caderno de Erros', icon: 'alert-triangle', badge: errorsCount > 0 ? String(errorsCount) : '' },
       { id: 'progress', label: 'Desempenho', icon: 'chart-no-axes-combined' },
       { id: 'notebooks', label: 'Anotações', icon: 'notebook-pen' },
-      { id: 'courses', label: 'Meus Cursos', icon: 'book-open' },
       { id: 'materials', label: 'Materiais & PDFs', icon: 'file-text' },
       { id: 'tutor', label: 'Tutor IA Contextual', icon: 'bot' },
       { id: 'calculadora', label: 'Calculadora Cebraspe', icon: 'calculator' }
@@ -243,8 +243,8 @@ export function renderDesktopNotification() {
               <span>Acesse Cronograma Inteligente, Edital Verticalizado e Simulados com seu mentor.</span>
             </div>
           ` : `
-            <button type="button" class="m2-btn m2-btn-secondary m2-btn-sm" data-nav="onboarding" style="width:100%; justify-content:flex-start;">
-              ${icon('sparkles', 14)} Reiniciar Onboarding
+            <button type="button" class="m2-btn m2-btn-secondary m2-btn-sm" data-action="open-configure-planning" style="width:100%; justify-content:flex-start;">
+              ${icon('settings', 14)} Configurar Planejamento
             </button>
           `}
 
@@ -915,6 +915,52 @@ export   function renderFloatingMiniTimer() {
       const pending = calendarItems.filter(item => item.status === 'pendente' && !item.scheduled_review_id).length;
       const reviews = calendarItems.filter(item => item.status === 'pendente' && item.scheduled_review_id).length;
       return `<div class="m2-modal-overlay" data-action="close-modal-backdrop"><div class="m2-modal-content" style="max-width:560px;"><div class="m2-modal-header"><div><h3>Replanejar pendências</h3><p>O motor redistribui somente estudos pendentes. Concluídos e revisões permanecem preservados.</p></div><button type="button" class="m2-btn-icon" data-action="close-modal" aria-label="Fechar">${icon('x', 16)}</button></div><div class="m2-replan-preview"><span><strong>${pending}</strong> estudos pendentes na janela</span><span><strong>${reviews}</strong> revisões reservadas</span></div><label class="m2-modal-field">Replanejar a partir de<input id="m2-replan-from-date" type="date" value="${escapeHtml(state.replanFromDate || new Date().toISOString().slice(0, 10))}"></label>${state.adaptiveProposal ? `<div class="m2-card" style="margin:12px 0;padding:12px;"><strong>Proposta adaptativa</strong><p style="margin:6px 0;color:var(--text-muted);font-size:12px;">Prioridades calculadas por desempenho, atrasos, revisoes vencidas e prazo da prova.</p><div style="display:flex;flex-direction:column;gap:6px;">${(state.adaptiveProposal.subjects || []).slice(0, 5).map(subject => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;"><span>${escapeHtml(subject.name)}</span><strong>${subject.current_priority} para ${subject.proposed_priority}</strong></div>`).join('') || '<span style="font-size:12px;color:var(--text-muted);">Sem ajustes necessarios.</span>'}</div></div>` : ''}<p class="m2-modal-note">Se a capacidade não comportar todas as pendências, o sistema informa o motivo sem alterar parcialmente o plano.</p><button type="button" class="m2-btn m2-btn-secondary" data-action="preview-adaptive-plan">Analisar plano</button><div style="display:flex; justify-content:flex-end; gap:8px;"><button type="button" class="m2-btn m2-btn-secondary" data-action="close-modal">Cancelar</button><button type="button" class="m2-btn m2-btn-primary" data-action="confirm-replan-schedule">${icon('calendar-sync', 16)} Replanejar agora</button>${state.adaptiveProposal ? `<button type="button" class="m2-btn m2-btn-primary" data-action="apply-adaptive-plan">Aplicar proposta</button>` : ''}</div></div></div>`;
+    }
+
+    if (state.modal === 'configure-planning') {
+      const cfg = window.M2Data.schedule?.configuration || {};
+      const hours = state.configurePlanningHours || cfg.hours || cfg.horas || { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 };
+      const days = [
+        { key: 'seg', label: 'Segunda' },
+        { key: 'ter', label: 'Terça' },
+        { key: 'qua', label: 'Quarta' },
+        { key: 'qui', label: 'Quinta' },
+        { key: 'sex', label: 'Sexta' },
+        { key: 'sab', label: 'Sábado' },
+        { key: 'dom', label: 'Domingo' }
+      ];
+      const totalWeekly = days.reduce((acc, d) => acc + Number(hours[d.key] || 0), 0);
+      return `<div class="m2-modal-overlay" data-action="close-modal-backdrop"><div class="m2-modal-content" style="max-width:600px;" onclick="event.stopPropagation()">
+        <div class="m2-modal-header">
+          <div>
+            <h3>Configurar Planejamento</h3>
+            <p>Altere suas horas diárias e os dias de estudo. Os estudos já concluídos serão preservados.</p>
+          </div>
+          <button type="button" class="m2-btn-icon" data-action="close-modal" aria-label="Fechar">${icon('x', 16)}</button>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div style="padding:10px 12px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border-color); font-size:12px; color:var(--text-muted);">
+            Total configurado: <strong style="color:var(--text-main);">${totalWeekly}h semanais</strong> · Defina <strong>0</strong> nos dias sem estudo.
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:10px;">
+            ${days.map(d => `
+              <label class="m2-field-label">
+                <span>${d.label}</span>
+                <input class="m2-input m2-cfg-day-hour" data-day="${d.key}" type="number" min="0" max="24" step="0.5" value="${Number(hours[d.key] ?? 0)}">
+                <small>horas</small>
+              </label>
+            `).join('')}
+          </div>
+          <label class="m2-field-label">
+            <span>Replanejar pendências a partir de</span>
+            <input id="m2-cfg-from-date" class="m2-input" type="date" value="${escapeHtml(state.replanFromDate || new Date().toISOString().slice(0, 10))}">
+          </label>
+        </div>
+        <div class="m2-modal-actions">
+          <button type="button" class="m2-btn m2-btn-secondary" data-action="close-modal">Cancelar</button>
+          <button type="button" class="m2-btn m2-btn-primary" data-action="save-configure-planning">${icon('calendar-sync', 15)} Salvar e Replanejar</button>
+        </div>
+      </div></div>`;
     }
 
 

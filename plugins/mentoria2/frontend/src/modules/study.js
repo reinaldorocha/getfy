@@ -1584,60 +1584,74 @@ export function viewCourses() {
           </p>
         </div>
       ` : `
-        <div class="m2-grid-2" style="gap:20px;">
-          ${courses.map(c => {
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          ${courses.map((c, idx) => {
             const courseTitle = c.name || c.title || 'Curso';
-            const courseUrl = c.member_area_url || ('/m/' + (c.checkout_slug || c.slug));
-            const modulesCount = Number(c.modules_count) || 1;
+            const modules = Array.isArray(c.modules) ? c.modules : [];
+            const modulesCount = Number(c.modules_count) || modules.length;
+            const expandedMap = state.expandedCourses || {};
+            const isExpanded = expandedMap[c.id] !== undefined ? Boolean(expandedMap[c.id]) : idx === 0;
 
             return `
-              <div class="m2-card" style="display:flex; flex-direction:column; justify-content:space-between; padding:0; overflow:hidden; border:1px solid var(--border-color); transition:transform 0.2s, box-shadow 0.2s;">
-                <!-- Header / Banner do Curso -->
-                <div style="position:relative; width:100%; height:140px; background:linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(99,102,241,0.25) 100%), #1e293b; display:flex; align-items:center; justify-content:center; overflow:hidden;">
-                  ${c.image_url ? `
-                    <img src="${escapeHtml(c.image_url)}" alt="${escapeHtml(courseTitle)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.style.display='none'">
-                    <div style="position:absolute; inset:0; background:linear-gradient(to top, rgba(15,23,42,0.85) 0%, transparent 60%);"></div>
-                  ` : `
-                    <div style="display:flex; flex-direction:column; align-items:center; gap:8px; opacity:0.85;">
-                      <div style="width:48px; height:48px; border-radius:50%; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); display:grid; place-items:center; color:#fff;">
-                        ${icon('play', 22)}
+              <div class="m2-card" style="padding:0; overflow:hidden; border:1px solid var(--border-color);">
+                <button
+                  type="button"
+                  data-action="toggle-course-modules"
+                  data-course-id="${escapeHtml(c.id)}"
+                  aria-expanded="${isExpanded ? 'true' : 'false'}"
+                  style="width:100%; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 20px; background:var(--bg-card); border:none; cursor:pointer; text-align:left; color:var(--text-main);"
+                >
+                  <div style="display:flex; align-items:center; gap:14px; min-width:0; flex:1;">
+                    <div style="width:56px; height:40px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border-color); overflow:hidden; flex-shrink:0; display:grid; place-items:center;">
+                      ${c.image_url
+                        ? `<img src="${escapeHtml(c.image_url)}" alt="${escapeHtml(courseTitle)}" style="width:100%; height:100%; object-fit:cover;" onerror="this.style.display='none'">`
+                        : icon('book-open', 18, 'text-teal')}
+                    </div>
+                    <div style="min-width:0; flex:1;">
+                      <h3 style="font-size:16px; font-weight:700; color:var(--text-main); margin:0 0 4px 0;">${escapeHtml(courseTitle)}</h3>
+                      <div style="display:flex; align-items:center; gap:12px; font-size:12px; color:var(--text-muted); flex-wrap:wrap;">
+                        <span>${modulesCount} ${modulesCount === 1 ? 'módulo' : 'módulos'}</span>
+                        <span>${Number(c.progress_percent || 0)}% concluído</span>
                       </div>
-                      <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted);">Área de Membros</span>
-                    </div>
-                  `}
-                </div>
-
-                <!-- Conteúdo do Card -->
-                <div style="padding:18px; display:flex; flex-direction:column; flex:1; justify-content:space-between;">
-                  <div>
-                    <h3 style="font-size:16px; font-weight:700; color:var(--text-main); margin:0 0 6px 0; line-height:1.3;">
-                      ${escapeHtml(courseTitle)}
-                    </h3>
-                    <p style="font-size:12px; color:var(--text-muted); margin:0 0 14px 0; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
-                      ${escapeHtml(c.description || 'Assista a todas as videoaulas e baixe os materiais complementares deste curso.')}
-                    </p>
-
-                    <!-- Metadados -->
-                    <div style="display:flex; align-items:center; gap:12px; font-size:11px; color:var(--text-muted); margin-bottom:12px; flex-wrap:wrap;">
-                      <span style="display:flex; align-items:center; gap:4px;">
-                        ${icon('folder', 13, 'text-teal')} ${modulesCount} ${modulesCount === 1 ? 'módulo' : 'módulos'}
-                      </span>
                     </div>
                   </div>
+                  <span style="color:var(--text-muted); flex-shrink:0;">
+                    ${icon(isExpanded ? 'chevron-up' : 'chevron-down', 18)}
+                  </span>
+                </button>
 
-                  <!-- Botão de Ação: Somente Nova Aba -->
-                  <div style="border-top:1px solid var(--border-color); padding-top:14px; margin-top:8px;">
-                    <button
-                      type="button"
-                      class="m2-btn m2-btn-primary"
-                      data-action="open-course-new-tab"
-                      data-url="${escapeHtml(courseUrl)}"
-                      title="Abrir este curso em uma nova aba do navegador"
-                      style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%;">
-                      ${icon('external-link', 14)} Acessar Curso em Nova Aba
-                    </button>
+                ${isExpanded ? `
+                  <div style="border-top:1px solid var(--border-color); padding:16px 20px; background:var(--bg-surface);">
+                    ${modules.length === 0 ? `
+                      <p style="font-size:13px; color:var(--text-muted); margin:0;">Nenhum módulo cadastrado neste curso.</p>
+                    ` : `
+                      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px;">
+                        ${modules.map(mod => `
+                          <div style="display:flex; flex-direction:column; justify-content:space-between; border:1px solid var(--border-color); border-radius:10px; overflow:hidden; background:var(--bg-card);">
+                            <a href="${escapeHtml(mod.url)}" target="_blank" rel="noopener" title="Abrir módulo: ${escapeHtml(mod.title)}" style="display:block; position:relative; width:100%; aspect-ratio:16/9; background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(99,102,241,0.2)), #1e293b; overflow:hidden; text-decoration:none;">
+                              ${mod.thumbnail_url ? `
+                                <img src="${escapeHtml(mod.thumbnail_url)}" alt="${escapeHtml(mod.title)}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none'">
+                              ` : `
+                                <div style="width:100%; height:100%; display:grid; place-items:center; color:rgba(255,255,255,0.75);">
+                                  ${icon('play', 26)}
+                                </div>
+                              `}
+                            </a>
+                            <div style="padding:12px; display:flex; flex-direction:column; gap:10px; flex:1; justify-content:space-between;">
+                              <div>
+                                <h4 style="font-size:14px; font-weight:700; color:var(--text-main); margin:0 0 4px 0; line-height:1.3;">${escapeHtml(mod.title)}</h4>
+                                <span style="font-size:11px; color:var(--text-muted);">${Number(mod.lessons_count || 0)} ${Number(mod.lessons_count || 0) === 1 ? 'aula' : 'aulas'}</span>
+                              </div>
+                              <a href="${escapeHtml(mod.url)}" target="_blank" rel="noopener" class="m2-btn m2-btn-primary m2-btn-sm" style="width:100%; justify-content:center;">
+                                ${icon('play', 13)} Acessar Módulo
+                              </a>
+                            </div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    `}
                   </div>
-                </div>
+                ` : ''}
               </div>
             `;
           }).join('')}

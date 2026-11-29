@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=5f31c44948bd';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=5f31c44948bd';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=6f95a8ce37f7';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=6f95a8ce37f7';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -354,41 +354,10 @@ export function viewOnboarding() {
               </div>
             </div>
 
-            <div style="margin-top:20px; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:14px;">
-              <div style="display:flex; align-items:center; gap:6px; margin-bottom:8px;">
-                ${icon('cpu', 16, 'text-teal')}
-                <strong style="font-size:13px; color:var(--text-main);">Motor de Geração do Cronograma:</strong>
-              </div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                <label style="display:flex; align-items:flex-start; gap:8px; padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-card); cursor:pointer;">
-                  <input type="radio" name="m2-schedule-gen-mode" value="math" ${state.scheduleGenMode === 'math' || (window.M2Data?.has_ai_access === false) ? 'checked' : ''} data-action="set-schedule-gen-mode" data-mode="math" style="margin-top:2px;">
-                  <div>
-                    <strong style="font-size:12px; color:var(--text-main); display:block;">📐 Algoritmo Matemático de Slots</strong>
-                    <span style="font-size:11px; color:var(--text-muted); display:block; margin-top:2px;">
-                      Distribuição sequencial e exata nos blocos de tempo sem custo de IA.
-                    </span>
-                  </div>
-                </label>
-
-                <label style="display:flex; align-items:flex-start; gap:8px; padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-card); cursor:pointer; ${(window.M2Data?.has_ai_access === false) ? 'opacity:0.6;' : ''}">
-                  <input type="radio" name="m2-schedule-gen-mode" value="ai" ${state.scheduleGenMode === 'ai' && (window.M2Data?.has_ai_access !== false) ? 'checked' : ''} ${(window.M2Data?.has_ai_access === false) ? 'disabled' : ''} data-action="set-schedule-gen-mode" data-mode="ai" style="margin-top:2px;">
-                  <div>
-                    <div style="display:flex; align-items:center; gap:6px;">
-                      <strong style="font-size:12px; color:var(--text-main);">✨ Inteligência Artificial (Águia IA)</strong>
-                      ${(window.M2Data?.has_ai_access === false) ? '<span class="m2-badge m2-badge-danger" style="font-size:9px;">Upgrade</span>' : '<span class="m2-badge m2-badge-teal" style="font-size:9px;">Recomendado</span>'}
-                    </div>
-                    <span style="font-size:11px; color:var(--text-muted); display:block; margin-top:2px;">
-                      Otimização cognitiva adaptativa com análise de pegadinhas do edital.
-                    </span>
-                  </div>
-                </label>
-              </div>
-            </div>
-
             <div class="m2-onboarding-actions">
               <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="3">Voltar</button>
               <button type="button" class="m2-btn m2-btn-primary m2-btn-lg" data-action="start-generating-plan">
-                ${icon('sparkles', 16)} Gerar Meu Plano de Estudos com IA
+                ${icon('calendar-days', 16)} Gerar Meu Plano de Estudos
               </button>
             </div>
           </div>

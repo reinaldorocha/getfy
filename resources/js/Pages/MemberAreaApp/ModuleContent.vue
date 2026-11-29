@@ -581,13 +581,16 @@ function scrollCarousel(sectionId, direction) {
         position: sticky;
         top: 3.5rem;
         align-self: start;
-        width: 100%;
         height: calc(100vh - 3.5rem);
         max-height: calc(100vh - 3.5rem);
         overflow: hidden;
         margin: 0;
-        padding-right: 1.5rem; /* compensa -mr-6 e respira na borda */
         box-sizing: border-box;
+    }
+
+    .lesson-stage .lesson-sidebar {
+        width: 100%;
+        padding-right: 1.5rem; /* compensa -mr-6 e respira na borda */
     }
 }
 </style>

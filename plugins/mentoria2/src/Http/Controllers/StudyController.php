@@ -123,7 +123,31 @@ class StudyController extends Controller
             throw new NotFoundHttpException('Cronograma ativo nÃ£o encontrado.');
         }
 
-        $data = $request->validate(['from_date' => ['nullable', 'date']]);
+        $data = $request->validate([
+            'from_date' => ['nullable', 'date'],
+            'hours' => ['nullable', 'array'],
+            'hours.*' => ['numeric', 'min:0', 'max:24'],
+        ]);
+
+        if (! empty($data['hours']) && is_array($data['hours'])) {
+            $configuration = is_string($schedule->configuration)
+                ? (json_decode($schedule->configuration, true) ?: [])
+                : (is_array($schedule->configuration) ? $schedule->configuration : []);
+            $normalizedHours = [];
+            foreach (['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'] as $dayKey) {
+                $normalizedHours[$dayKey] = max(0, min(24, (float) ($data['hours'][$dayKey] ?? ($configuration['hours'][$dayKey] ?? 0))));
+            }
+            $configuration['hours'] = $normalizedHours;
+            $configuration['horas'] = $normalizedHours;
+
+            DB::table('mentoria2_schedules')
+                ->where('id', $schedule->id)
+                ->update([
+                    'configuration' => json_encode($configuration, JSON_UNESCAPED_UNICODE),
+                    'updated_at' => now(),
+                ]);
+        }
+
         $count = $this->safeEngineCall(fn () => $this->engine->reprogram($tenant, $student->id, $schedule->id, $data['from_date'] ?? null));
 
         return response()->json(['ok' => true, 'reprogrammed' => $count, 'schedule_id' => $schedule->id]);

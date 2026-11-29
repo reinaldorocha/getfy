@@ -7525,15 +7525,15 @@ textarea:focus-visible {
 
 
 /* Capa configur?vel pelo mentor na tela inicial do aluno. */
-.m2-student-home-banner { width: 100%; height: clamp(132px, 18vw, 236px); margin: 0 0 24px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
+.m2-student-home-banner { width: 100%; aspect-ratio: 16 / 5; margin: 0 0 24px; overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-surface); box-shadow: var(--shadow-sm); }
 .m2-student-home-banner img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .m2-settings-grid { display: grid; grid-template-columns: minmax(0, 680px); gap: 20px; }
 .m2-settings-card-heading p, .m2-form-hint { margin: 8px 0 0; font-size: 13px; color: var(--text-muted); }
-.m2-banner-settings-preview { display: none; width: 100%; height: clamp(112px, 16vw, 190px); margin-top: 18px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
+.m2-banner-settings-preview { display: none; width: 100%; aspect-ratio: 16 / 5; margin-top: 18px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-surface); }
 .m2-banner-settings-preview.is-visible { display: block; }
-.m2-banner-settings-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.m2-banner-settings-preview img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .m2-banner-settings-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-@media (max-width: 700px) { .m2-student-home-banner { height: 120px; margin-bottom: 18px; border-radius: 12px; } .m2-banner-settings-preview { height: 120px; } .m2-banner-settings-actions .m2-btn { flex: 1; justify-content: center; } }
+@media (max-width: 700px) { .m2-student-home-banner { margin-bottom: 18px; border-radius: 12px; } .m2-banner-settings-actions .m2-btn { flex: 1; justify-content: center; } }
 
 
 /* Layout fluido: o shell deve ocupar toda a ?rea dispon?vel do navegador. */
