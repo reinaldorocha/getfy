@@ -88,6 +88,8 @@ const state = {
   cardRevealed: false,
   currentCardIndex: 0,
   activeDeckId: null,
+  selectedFlashcards: [],
+  selectedFlashcardsDeckId: null,
 
   // Estado de Anotação
   noteContent: window.M2Data?.notebooks?.[0]?.pages?.[0]?.content || '',

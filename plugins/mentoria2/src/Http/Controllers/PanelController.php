@@ -635,6 +635,7 @@ class PanelController extends Controller
                 'student_home_banner' => $this->banners->forTenant($tenantId),
                 'platform_logo' => $this->banners->logoForTenant($tenantId),
                 'platform_branding' => $this->banners->brandingForTenant($tenantId),
+                'login_page' => $this->banners->loginPageForTenant($tenantId),
                 'platform_colors' => $this->banners->platformColorsForTenant($tenantId),
                 'promotional_banners' => $this->banners->promotionalBannersForTenant($tenantId),
             ],

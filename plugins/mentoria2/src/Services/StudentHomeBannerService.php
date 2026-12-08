@@ -95,6 +95,111 @@ class StudentHomeBannerService
         return $this->brandingForTenant($tenantId);
     }
 
+    /** @return array<string, mixed> */
+    public function loginPageForTenant(int $tenantId): array
+    {
+        $defaults = [
+            'title' => 'Acesse sua mentoria',
+            'subtitle' => 'Entre com seu e-mail e senha para continuar seus estudos.',
+            'background_image' => '',
+            'background_color' => '#0B0B0C',
+            'primary_color' => '#D7192A',
+            'background_overlay_opacity' => 50,
+            'template' => 'v1',
+        ];
+
+        $raw = null;
+        if (Schema::hasTable('mentoria2_tenant_settings') && Schema::hasColumn('mentoria2_tenant_settings', 'login_page_config')) {
+            $raw = DB::table('mentoria2_tenant_settings')->where('tenant_id', $tenantId)->value('login_page_config');
+        }
+        $saved = is_string($raw) ? json_decode($raw, true) : $raw;
+        $saved = is_array($saved) ? $saved : [];
+        $branding = $this->brandingForTenant($tenantId);
+        $logo = $this->logoForTenant($tenantId);
+
+        return [
+            'title' => $this->sanitizeText($saved['title'] ?? null, $branding['brand_name'], 100),
+            'subtitle' => $this->sanitizeText($saved['subtitle'] ?? null, $defaults['subtitle'], 200),
+            'logo' => $logo['url'] ?? '',
+            'background_image' => $this->sanitizeImageUrl($saved['background_image'] ?? null),
+            'background_color' => $this->sanitizeHexColor($saved['background_color'] ?? null, $defaults['background_color']),
+            'primary_color' => $this->sanitizeHexColor($saved['primary_color'] ?? null, $defaults['primary_color']),
+            'background_overlay_opacity' => is_numeric($saved['background_overlay_opacity'] ?? null)
+                ? min(100, max(0, (int) $saved['background_overlay_opacity']))
+                : $defaults['background_overlay_opacity'],
+            'template' => in_array($saved['template'] ?? null, ['v1', 'v2'], true) ? $saved['template'] : $defaults['template'],
+        ];
+    }
+
+    /** @param array<string, mixed> $settings
+     *  @return array<string, mixed>
+     */
+    public function replaceLoginPage(int $tenantId, array $settings): array
+    {
+        $current = $this->loginPageForTenant($tenantId);
+        $clean = [
+            'title' => $this->sanitizeText($settings['title'] ?? null, $current['title'], 100),
+            'subtitle' => $this->sanitizeText($settings['subtitle'] ?? null, $current['subtitle'], 200),
+            'background_image' => $this->sanitizeImageUrl($settings['background_image'] ?? null),
+            'background_color' => $this->sanitizeHexColor($settings['background_color'] ?? null, $current['background_color']),
+            'primary_color' => $this->sanitizeHexColor($settings['primary_color'] ?? null, $current['primary_color']),
+            'background_overlay_opacity' => is_numeric($settings['background_overlay_opacity'] ?? null)
+                ? min(100, max(0, (int) $settings['background_overlay_opacity']))
+                : $current['background_overlay_opacity'],
+            'template' => in_array($settings['template'] ?? null, ['v1', 'v2'], true) ? $settings['template'] : $current['template'],
+        ];
+
+        DB::table('mentoria2_tenant_settings')->updateOrInsert(
+            ['tenant_id' => $tenantId],
+            ['login_page_config' => json_encode($clean, JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()],
+        );
+
+        return $this->loginPageForTenant($tenantId);
+    }
+
+    private function sanitizeHexColor(mixed $value, string $fallback): string
+    {
+        if (! is_string($value)) {
+            return $fallback;
+        }
+        $candidate = $value;
+
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $candidate) ? strtolower($candidate) : $fallback;
+    }
+
+    private function sanitizeImageUrl(mixed $value): string
+    {
+        if (! is_string($value)) {
+            return '';
+        }
+        $candidate = trim($value);
+        if ($candidate === '') {
+            return '';
+        }
+
+        return filter_var($candidate, FILTER_VALIDATE_URL)
+            && in_array(parse_url($candidate, PHP_URL_SCHEME), ['http', 'https'], true)
+            && ! preg_match('/["\'()<>\\x00-\\x20]/', $candidate)
+            ? $candidate
+            : '';
+    }
+
+    private function sanitizeText(mixed $value, string $fallback, int $maxLength): string
+    {
+        if (! is_string($value)) {
+            return $fallback;
+        }
+
+        $candidate = trim($value);
+        if ($candidate === '') {
+            return $fallback;
+        }
+
+        return function_exists('mb_substr')
+            ? mb_substr($candidate, 0, $maxLength)
+            : substr($candidate, 0, $maxLength);
+    }
+
     /** @return array{url: string, name: string}|null */
     public function logoForTenant(int $tenantId): ?array
     {

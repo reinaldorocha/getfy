@@ -335,6 +335,47 @@ class FlashcardController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    public function bulkDestroyCards(Request $request, string $deck): JsonResponse
+    {
+        $actor = $request->user();
+        $tenantId = $this->access->tenantId($actor);
+        $this->requireMentorDeck($tenantId, $deck);
+
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'string', 'uuid'],
+        ]);
+        $ids = array_values(array_unique(array_map('strval', $data['ids'])));
+
+        DB::transaction(function () use ($actor, $tenantId, $deck, $ids): void {
+            $cardIds = DB::table('mentoria2_flashcards')
+                ->where('tenant_id', $tenantId)
+                ->where('deck_id', $deck)
+                ->where('is_active', true)
+                ->whereIn('id', $ids)
+                ->lockForUpdate()
+                ->pluck('id')
+                ->map(static fn ($id): string => (string) $id)
+                ->all();
+
+            if (count($cardIds) !== count($ids)) {
+                throw new NotFoundHttpException('Um ou mais cartÃµes nÃ£o pertencem a este baralho.');
+            }
+
+            DB::table('mentoria2_flashcards')
+                ->where('tenant_id', $tenantId)
+                ->where('deck_id', $deck)
+                ->whereIn('id', $cardIds)
+                ->update(['is_active' => false, 'updated_at' => now()]);
+
+            foreach ($cardIds as $cardId) {
+                $this->audit->record($tenantId, $actor, 'flashcard.disabled', 'flashcard', $cardId);
+            }
+        });
+
+        return response()->json(['ok' => true, 'deleted' => count($ids)]);
+    }
+
     public function updateCardCuration(Request $request, string $card): JsonResponse
     {
         $actor = $request->user();

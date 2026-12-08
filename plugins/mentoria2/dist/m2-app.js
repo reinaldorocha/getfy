@@ -52,7 +52,7 @@ import {
   hydrateDataFromPayload,
   icon,
   escapeHtml
-} from './modules/core.js?v=482273c061f0';
+} from './modules/core.js?v=1d65489bda7b';
 
 import {
   renderSidebar,
@@ -62,20 +62,20 @@ import {
   renderFloatingMiniTimer,
   renderFloatingAiChat,
   renderModals
-} from './modules/shell.js?v=482273c061f0';
+} from './modules/shell.js?v=1d65489bda7b';
 
 import {
   viewEntry,
   viewOnboarding,
   viewToday,
   viewPlanning
-} from './modules/routine.js?v=482273c061f0';
+} from './modules/routine.js?v=1d65489bda7b';
 
 import {
   viewSyllabus,
   viewCalculadora,
   viewRadarEditais
-} from './modules/curriculum.js?v=482273c061f0';
+} from './modules/curriculum.js?v=1d65489bda7b';
 
 import {
   viewQuestions,
@@ -92,13 +92,13 @@ import {
   viewMaterials,
   viewCourses,
   viewRedacao
-} from './modules/study.js?v=482273c061f0';
+} from './modules/study.js?v=1d65489bda7b';
 
 import {
   viewProgress,
   viewGoals,
   viewRanking
-} from './modules/metrics.js?v=482273c061f0';
+} from './modules/metrics.js?v=1d65489bda7b';
 
 import {
   viewMentorOverview,
@@ -125,22 +125,22 @@ import {
   viewMentorPrompts,
   viewMentorAiCosts,
   viewMentorRadarEditais
-} from './modules/mentor.js?v=482273c061f0';
+} from './modules/mentor.js?v=1d65489bda7b';
 
 import {
   viewTutor,
   viewAiMemory,
   viewSettings,
   viewHelp
-} from './modules/ai.js?v=482273c061f0';
+} from './modules/ai.js?v=1d65489bda7b';
 
 import {
   setupEvents,
   destroyEvents
-} from './modules/events.js?v=482273c061f0';
-import { loadMentorResource } from './modules/mentor-resources.js?v=482273c061f0';
-import { api } from './modules/api/client.js?v=482273c061f0';
-import { sanitizeRenderedHtml } from './utils/escape-html.js?v=482273c061f0';
+} from './modules/events.js?v=1d65489bda7b';
+import { loadMentorResource } from './modules/mentor-resources.js?v=1d65489bda7b';
+import { api } from './modules/api/client.js?v=1d65489bda7b';
+import { sanitizeRenderedHtml } from './utils/escape-html.js?v=1d65489bda7b';
 
 /**
  * Router Principal que seleciona a tela conforme state.mode e state.screen

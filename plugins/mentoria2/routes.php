@@ -50,6 +50,8 @@ Route::post('/settings/logo', [MentoriaSettingsController::class, 'storePlatform
 Route::delete('/settings/logo', [MentoriaSettingsController::class, 'destroyPlatformLogo'])->name('mentoria2.settings.platform-logo.destroy');
 Route::get('/settings/branding', [MentoriaSettingsController::class, 'platformBranding'])->name('mentoria2.settings.platform-branding.show');
 Route::put('/settings/branding', [MentoriaSettingsController::class, 'updatePlatformBranding'])->name('mentoria2.settings.platform-branding.update');
+Route::get('/settings/login-page', [MentoriaSettingsController::class, 'loginPage'])->name('mentoria2.settings.login-page.show');
+Route::put('/settings/login-page', [MentoriaSettingsController::class, 'updateLoginPage'])->name('mentoria2.settings.login-page.update');
 Route::get('/settings/platform-colors', [MentoriaSettingsController::class, 'platformColors'])->name('mentoria2.settings.platform-colors.show');
 Route::put('/settings/platform-colors', [MentoriaSettingsController::class, 'updatePlatformColors'])->name('mentoria2.settings.platform-colors.update');
 Route::get('/settings/promotional-banners', [MentoriaSettingsController::class, 'promotionalBanners'])->name('mentoria2.settings.promotional-banners.index');
@@ -123,6 +125,7 @@ Route::patch('/flashcard-decks/{deck}', [FlashcardController::class, 'updateDeck
 Route::patch('/flashcard-decks/{deck}/curation', [FlashcardController::class, 'updateDeckCuration'])->name('mentoria2.flashcards.decks.curation.update');
 Route::delete('/flashcard-decks/{deck}', [FlashcardController::class, 'destroyDeck'])->name('mentoria2.flashcards.decks.destroy');
 Route::post('/flashcard-decks/{deck}/cards', [FlashcardController::class, 'storeCard'])->name('mentoria2.flashcards.cards.store');
+Route::post('/flashcard-decks/{deck}/cards/bulk-delete', [FlashcardController::class, 'bulkDestroyCards'])->name('mentoria2.flashcards.cards.bulk-destroy');
 Route::patch('/flashcards/{card}', [FlashcardController::class, 'updateCard'])->name('mentoria2.flashcards.cards.update');
 Route::patch('/flashcards/{card}/curation', [FlashcardController::class, 'updateCardCuration'])->name('mentoria2.flashcards.cards.curation.update');
 Route::delete('/flashcards/{card}', [FlashcardController::class, 'destroyCard'])->name('mentoria2.flashcards.cards.destroy');

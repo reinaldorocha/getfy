@@ -5,6 +5,7 @@ namespace Plugins\Mentoria2\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -37,9 +38,12 @@ class StudentController extends Controller
         private readonly EdictProgressService $edictProgress,
     ) {}
 
-    public function index(Request $request, int $tenant): Response
+    public function index(Request $request, int $tenant): Response|RedirectResponse
     {
         $student = $request->user();
+        if (! $student || ! $student->isAluno() || ! $this->access->studentHasTenantAccess($student, $tenant)) {
+            return redirect()->to('/mentoria2-estudos/'.$tenant.'/login');
+        }
         $this->access->assertStudentAccess($student, $tenant);
 
         return Inertia::render('Plugin/mentoria2/Student', [

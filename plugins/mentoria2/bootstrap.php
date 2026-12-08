@@ -84,6 +84,20 @@ return static function (): void {
 
     $routes = __DIR__.DIRECTORY_SEPARATOR.'routes-student.php';
     if (is_file($routes)) {
+        Route::middleware(['web'])
+            ->prefix('mentoria2-estudos')
+            ->name('mentoria2.student.')
+            ->group(function (): void {
+                Route::get('/{tenant}', [\Plugins\Mentoria2\Http\Controllers\StudentController::class, 'index'])
+                    ->whereNumber('tenant')->name('index');
+                Route::get('/{tenant}/login', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'showLogin'])
+                    ->whereNumber('tenant')->name('login');
+                Route::post('/{tenant}/login', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'login'])
+                    ->whereNumber('tenant')->middleware('throttle:member-login')->name('login.post');
+                Route::get('/{tenant}/access/{user}', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'magicAccess'])
+                    ->whereNumber('tenant')->whereNumber('user')->middleware(['signed', 'throttle:magic-access'])->name('magic-access');
+            });
+
         Route::middleware(['web', 'auth', 'role:aluno'])
             ->prefix('mentoria2-estudos')
             ->name('mentoria2.student.')

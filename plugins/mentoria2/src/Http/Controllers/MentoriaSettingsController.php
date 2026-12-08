@@ -81,6 +81,34 @@ class MentoriaSettingsController extends Controller
         return response()->json(['ok' => true, 'platform_branding' => $branding]);
     }
 
+    public function loginPage(Request $request): JsonResponse
+    {
+        $tenantId = $this->access->tenantId($request->user());
+
+        return response()->json(['login_page' => $this->banners->loginPageForTenant($tenantId)]);
+    }
+
+    public function updateLoginPage(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'login_page' => ['required', 'array'],
+            'login_page.title' => ['nullable', 'string', 'max:100'],
+            'login_page.subtitle' => ['nullable', 'string', 'max:200'],
+            'login_page.background_image' => ['nullable', 'url', 'max:2000'],
+            'login_page.background_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'login_page.primary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'login_page.background_overlay_opacity' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'login_page.template' => ['nullable', 'in:v1,v2'],
+        ]);
+        $actor = $request->user();
+        $tenantId = $this->access->tenantId($actor);
+        $settings = $this->banners->replaceLoginPage($tenantId, $data['login_page']);
+
+        $this->audit->record($tenantId, $actor, 'student_login_page.updated', 'tenant_setting', (string) $tenantId, null, $settings);
+
+        return response()->json(['ok' => true, 'login_page' => $settings]);
+    }
+
     public function platformColors(Request $request): JsonResponse
     {
         $tenantId = $this->access->tenantId($request->user());

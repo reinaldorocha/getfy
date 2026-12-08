@@ -457,6 +457,26 @@ export function handleMentorAction({
     return true;
   }
 
+  if (action === 'save-student-login-page') {
+    const loginPage = {
+      title: document.getElementById('m2-login-page-title')?.value?.trim() || '',
+      subtitle: document.getElementById('m2-login-page-subtitle')?.value?.trim() || '',
+      background_image: document.getElementById('m2-login-page-background-image')?.value?.trim() || '',
+      background_color: document.getElementById('m2-login-page-background-color')?.value || '#0B0B0C',
+      primary_color: document.getElementById('m2-login-page-primary-color')?.value || '#D7192A',
+      background_overlay_opacity: Number(document.getElementById('m2-login-page-overlay')?.value ?? 50),
+      template: document.getElementById('m2-login-page-template')?.value || 'v1',
+    };
+    api('/mentoria2/settings/login-page', { method: 'PUT', body: JSON.stringify({ login_page: loginPage }) })
+      .then(result => {
+        window.M2Data.mentorship = { ...(window.M2Data.mentorship || {}), login_page: result.login_page || loginPage };
+        render();
+        showToast('Tela de login salva com sucesso.', 'success');
+      })
+      .catch(() => showToast('Não foi possível salvar a tela de login.', 'error'));
+    return true;
+  }
+
   if (action === 'choose-student-home-banner') {
     const input = document.getElementById('m2-student-home-banner-input') || document.getElementById('m2-student-banner-input');
     if (!input) return true;
@@ -2380,12 +2400,90 @@ export function handleMentorAction({
   if (action === 'open-deck-editor') {
     const deckId = actionBtn.dataset.id;
     state.activeDeckId = deckId;
+    state.selectedFlashcards = [];
+    state.selectedFlashcardsDeckId = String(deckId);
     state.mode = 'mentor';
     state.screen = 'mentor-deck-editor';
     render();
     if (typeof loadDeckCards === 'function') {
       loadDeckCards(deckId, api).then(() => render()).catch(error => showToast('Não foi possível carregar os cartões.', 'error'));
     }
+    return true;
+  }
+
+  if (action === 'toggle-flashcard-select') {
+    const cardId = String(actionBtn.dataset.cardId || '');
+    if (!cardId) return true;
+    if (String(state.selectedFlashcardsDeckId) !== String(state.activeDeckId)) {
+      state.selectedFlashcards = [];
+      state.selectedFlashcardsDeckId = String(state.activeDeckId);
+    }
+    const selected = state.selectedFlashcards || [];
+    state.selectedFlashcards = selected.includes(cardId)
+      ? selected.filter(id => id !== cardId)
+      : [...selected, cardId];
+    render();
+    return true;
+  }
+
+  if (action === 'toggle-all-flashcards') {
+    const cards = (window.M2Data.flashcardDecks || []).find(deck => String(deck.id) === String(state.activeDeckId))?.cards || [];
+    const cardIds = cards.map(card => String(card.id));
+    const selected = state.selectedFlashcards || [];
+    state.selectedFlashcards = cardIds.length > 0 && selected.length === cardIds.length
+      ? []
+      : cardIds;
+    state.selectedFlashcardsDeckId = String(state.activeDeckId);
+    render();
+    return true;
+  }
+
+  if (action === 'clear-selected-flashcards') {
+    state.selectedFlashcards = [];
+    state.selectedFlashcardsDeckId = String(state.activeDeckId);
+    render();
+    return true;
+  }
+
+  if (action === 'bulk-delete-flashcards') {
+    const ids = state.selectedFlashcards || [];
+    if (ids.length === 0 || String(state.selectedFlashcardsDeckId) !== String(state.activeDeckId)) return true;
+    state.confirmation = {
+      title: 'Excluir flashcards selecionados?',
+      message: `Tem certeza que deseja excluir os ${ids.length} cartões selecionados deste baralho? Eles deixarão de aparecer para os alunos.`,
+      confirmAction: 'confirm-bulk-delete-flashcards',
+      deckId: state.activeDeckId,
+      cardIds: [...ids],
+      confirmText: `Excluir ${ids.length} cartões`
+    };
+    state.modal = 'confirmation';
+    render();
+    return true;
+  }
+
+  if (action === 'confirm-bulk-delete-flashcards') {
+    const { deckId, cardIds = [] } = state.confirmation || {};
+    if (!deckId || cardIds.length === 0 || String(deckId) !== String(state.activeDeckId)) return true;
+    api(`/mentoria2/flashcard-decks/${encodeURIComponent(deckId)}/cards/bulk-delete`, {
+      method: 'POST',
+      body: JSON.stringify({ ids: cardIds.map(String) })
+    }).then(() => {
+      const deck = (window.M2Data.flashcardDecks || []).find(item => String(item.id) === String(deckId));
+      if (deck) {
+        const removed = new Set(cardIds.map(String));
+        deck.cards = (deck.cards || []).filter(card => !removed.has(String(card.id)));
+        deck.totalCards = deck.cards.length;
+        deck.cards_count = deck.cards.length;
+      }
+      state.selectedFlashcards = [];
+      state.selectedFlashcardsDeckId = String(deckId);
+      state.modal = null;
+      state.confirmation = null;
+      render();
+      showToast(`${cardIds.length} cartão(ões) excluído(s) com sucesso!`, 'success');
+    }).catch(() => {
+      showToast('Erro ao excluir flashcards selecionados.', 'error');
+    });
     return true;
   }
 
@@ -2472,7 +2570,9 @@ export function handleMentorAction({
         if (deck && deck.cards) {
           deck.cards = deck.cards.filter(c => String(c.id) !== String(cardId));
           deck.totalCards = deck.cards.length;
+          deck.cards_count = deck.cards.length;
         }
+        state.selectedFlashcards = (state.selectedFlashcards || []).filter(id => String(id) !== String(cardId));
         state.modal = null;
         state.confirmation = null;
         render();

@@ -1323,9 +1323,14 @@ export function viewMentorDeckEditor() {
             <button type="button" class="m2-btn m2-btn-primary" data-action="create-mentor-card" data-deck-id="${escapeHtml(deck.id)}">${icon('plus', 16)} Adicionar cartão</button>
           </div>
         ` : `<div style="display:grid; gap:12px;">
+          <div style="display:flex; align-items:center; gap:8px; padding:0 4px;">
+            <input type="checkbox" data-action="toggle-all-flashcards" ${cards.length > 0 && (state.selectedFlashcards || []).length === cards.length ? 'checked' : ''} aria-label="Selecionar todos os cartões exibidos">
+            <span style="font-size:12px; color:var(--text-muted);">Selecionar todos os cartões exibidos</span>
+          </div>
           ${cards.map((card, index) => `
             <article class="m2-card" style="padding:18px;">
               <div style="display:flex; justify-content:space-between; gap:16px; align-items:flex-start;">
+                <input type="checkbox" data-action="toggle-flashcard-select" data-card-id="${escapeHtml(card.id)}" aria-label="Selecionar cartão ${index + 1}" ${(state.selectedFlashcards || []).includes(String(card.id)) ? 'checked' : ''}>
                 <div style="min-width:0; flex:1;">
                   <span class="m2-eyebrow">Cartão ${index + 1}</span>
                   <div class="m2-grid-split" style="margin-top:10px; gap:12px;">
@@ -1341,6 +1346,13 @@ export function viewMentorDeckEditor() {
               </div>
             </article>`).join('')}
         </div>`}
+        ${(state.selectedFlashcards || []).length > 0 ? `
+          <div style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--bg-card); border:1px solid var(--border-color); box-shadow:0 12px 36px rgba(0,0,0,0.4); padding:10px 20px; border-radius:999px; display:flex; align-items:center; gap:16px; z-index:1000;">
+            <span style="font-size:13px; color:var(--text-main); font-weight:600;">${icon('check-square', 16, 'text-teal')} <strong>${state.selectedFlashcards.length}</strong> cartões selecionados</span>
+            <button type="button" class="m2-btn m2-btn-sm" style="background:var(--accent-rose); color:#fff;" data-action="bulk-delete-flashcards">${icon('trash', 14)} Excluir Selecionados</button>
+            <button type="button" class="m2-btn m2-btn-sm m2-btn-secondary" data-action="clear-selected-flashcards">Cancelar</button>
+          </div>
+        ` : ''}
       </div>`;
   }
 
@@ -1857,6 +1869,10 @@ export function viewMentorProducts() {
     const banner = window.M2Data.mentorship?.student_home_banner || null;
     const logo = window.M2Data.mentorship?.platform_logo || null;
     const branding = window.M2Data.mentorship?.platform_branding || { brand_name: 'Mentoria 2.0', student_area_label: 'Área do Aluno', mentor_panel_label: 'Painel do Mentor' };
+    const loginPage = window.M2Data.mentorship?.login_page || {
+      title: branding.brand_name || 'Mentoria 2.0', subtitle: 'Entre com seu e-mail e senha para continuar seus estudos.',
+      background_image: '', background_color: '#0B0B0C', primary_color: '#D7192A', background_overlay_opacity: 50, template: 'v1'
+    };
     const platformColors = window.M2Data.mentorship?.platform_colors || {
       primary: '#0f766e',
       secondary: '#7c3aed',
@@ -1952,6 +1968,51 @@ export function viewMentorProducts() {
                 <button type="button" class="m2-btn m2-btn-secondary" data-action="remove-student-home-banner" ${bannerPreview ? '' : 'hidden'}>Remover capa</button>
               </div>
               <p class="m2-form-hint">Use JPG, PNG ou WebP de até 5 MB. Proporção exata: <strong>16:4</strong> (ex.: <strong>1600 × 400 px</strong> ou <strong>1920 × 480 px</strong>).</p>
+            </section>
+
+            <section class="m2-card" style="grid-column:1 / -1;">
+              <div class="m2-settings-card-heading">
+                <div>
+                  <h2 class="m2-card-title">${icon('shield', 18)} Página de login dos alunos</h2>
+                  <p>Personalize a tela exibida quando o aluno acessa a mentoria sem estar conectado. A logo usa a imagem do ambiente.</p>
+                </div>
+              </div>
+              <div class="m2-settings-grid" style="margin-top:14px;">
+                <label class="m2-field-group">
+                  <span class="m2-field-label">Título</span>
+                  <input id="m2-login-page-title" class="m2-input" maxlength="100" value="${escapeHtml(loginPage.title || branding.brand_name || 'Mentoria 2.0')}">
+                </label>
+                <label class="m2-field-group">
+                  <span class="m2-field-label">Subtítulo</span>
+                  <input id="m2-login-page-subtitle" class="m2-input" maxlength="200" value="${escapeHtml(loginPage.subtitle || '')}">
+                </label>
+                <label class="m2-field-group" style="grid-column:1 / -1;">
+                  <span class="m2-field-label">Imagem de fundo (URL)</span>
+                  <input id="m2-login-page-background-image" class="m2-input" type="url" maxlength="2000" placeholder="https://..." value="${escapeHtml(loginPage.background_image || '')}">
+                </label>
+                <label class="m2-field-group">
+                  <span class="m2-field-label">Cor de fundo</span>
+                  <input id="m2-login-page-background-color" class="m2-input" type="color" value="${escapeHtml(loginPage.background_color || '#0B0B0C')}">
+                </label>
+                <label class="m2-field-group">
+                  <span class="m2-field-label">Cor principal</span>
+                  <input id="m2-login-page-primary-color" class="m2-input" type="color" value="${escapeHtml(loginPage.primary_color || '#D7192A')}">
+                </label>
+                <label class="m2-field-group">
+                  <span class="m2-field-label">Escurecimento da imagem: ${Number(loginPage.background_overlay_opacity ?? 50)}%</span>
+                  <input id="m2-login-page-overlay" class="m2-input" type="range" min="0" max="100" value="${Number(loginPage.background_overlay_opacity ?? 50)}">
+                </label>
+                <label class="m2-field-group">
+                  <span class="m2-field-label">Modelo da tela</span>
+                  <select id="m2-login-page-template" class="m2-input">
+                    <option value="v1" ${loginPage.template === 'v1' ? 'selected' : ''}>Cartão centralizado</option>
+                    <option value="v2" ${loginPage.template === 'v2' ? 'selected' : ''}>Imagem lateral</option>
+                  </select>
+                </label>
+              </div>
+              <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+                <button type="button" class="m2-btn m2-btn-primary" data-action="save-student-login-page">${icon('check', 16)} Salvar tela de login</button>
+              </div>
             </section>
 
             <!-- Card de Parâmetros IA -->

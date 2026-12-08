@@ -18,7 +18,6 @@ use Plugins\Mentoria2\Http\Controllers\StudentController;
 use Plugins\Mentoria2\Http\Controllers\StudyController;
 use Plugins\Mentoria2\Http\Controllers\TimerLogController;
 
-Route::get('/{tenant}', [StudentController::class, 'index'])->whereNumber('tenant')->name('index');
 Route::get('/{tenant}/data', [StudentController::class, 'data'])->whereNumber('tenant')->name('data');
 Route::post('/{tenant}/active-contest', [StudentController::class, 'setActiveContest'])->whereNumber('tenant')->name('contest.set-active');
 Route::get('/{tenant}/today-summary', [StudentController::class, 'todaySummary'])->whereNumber('tenant')->name('today-summary');

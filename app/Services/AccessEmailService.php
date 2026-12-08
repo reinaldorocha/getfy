@@ -86,7 +86,9 @@ class AccessEmailService
         $customerName = $order->user?->name ?? explode('@', $customerEmail)[0] ?? 'Cliente';
         $linkAcesso = $order->user && $product->type === Product::TYPE_AREA_MEMBROS
             ? $this->resolveMemberAreaMagicLink($product, $order->user)
-            : $this->resolveLinkAcesso($product);
+            : ($order->user && $this->isMentoria2Product($product)
+                ? $this->resolveMentoria2MagicLink($product, $order->user)
+                : $this->resolveLinkAcesso($product));
 
         if (config('app.debug') && $product->type === Product::TYPE_AREA_MEMBROS) {
             Log::debug('AccessEmailService: link_acesso', ['order_id' => $order->id, 'link' => $linkAcesso]);
@@ -276,6 +278,10 @@ class AccessEmailService
             return $this->resolveMemberAreaMagicLink($product, $order->user);
         }
 
+        if ($order->user && $this->isMentoria2Product($product)) {
+            return $this->resolveMentoria2MagicLink($product, $order->user);
+        }
+
         return $this->resolveLinkAcesso($product);
     }
 
@@ -364,7 +370,9 @@ class AccessEmailService
         $customerName = $user->name ?: explode('@', $customerEmail)[0] ?? 'Cliente';
         $linkAcesso = $product->type === Product::TYPE_AREA_MEMBROS
             ? $this->resolveMemberAreaMagicLink($product, $user)
-            : $this->resolveLinkAcesso($product);
+            : ($this->isMentoria2Product($product)
+                ? $this->resolveMentoria2MagicLink($product, $user)
+                : $this->resolveLinkAcesso($product));
 
         $replace = [
             '{nome_cliente}' => $customerName,
@@ -432,6 +440,26 @@ class AccessEmailService
         }
 
         return '';
+    }
+
+    private function isMentoria2Product(Product $product): bool
+    {
+        $config = $product->checkout_config ?? [];
+        $marker = is_array($config) ? ($config['_plugin_product'] ?? null) : null;
+
+        return $product->type === Product::TYPE_LINK
+            && is_array($marker)
+            && ($marker['slug'] ?? null) === 'mentoria2'
+            && (int) $product->tenant_id > 0;
+    }
+
+    private function resolveMentoria2MagicLink(Product $product, User $user): string
+    {
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'mentoria2.student.magic-access',
+            now()->addDays(7),
+            ['tenant' => (int) $product->tenant_id, 'user' => (int) $user->id],
+        );
     }
 
     private function resolveMemberAreaMagicLink(Product $product, User $user): string
