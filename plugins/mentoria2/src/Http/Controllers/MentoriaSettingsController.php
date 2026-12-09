@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Plugins\Mentoria2\Services\AccessService;
 use Plugins\Mentoria2\Services\AuditService;
 use Plugins\Mentoria2\Services\StudentHomeBannerService;
+use Plugins\Mentoria2\Services\StudentInitialPasswordService;
 
 class MentoriaSettingsController extends Controller
 {
@@ -15,6 +16,7 @@ class MentoriaSettingsController extends Controller
         private readonly AccessService $access,
         private readonly AuditService $audit,
         private readonly StudentHomeBannerService $banners,
+        private readonly StudentInitialPasswordService $initialPasswords,
     ) {}
 
     public function studentHomeBanner(Request $request): JsonResponse
@@ -99,12 +101,25 @@ class MentoriaSettingsController extends Controller
             'login_page.primary_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'login_page.background_overlay_opacity' => ['nullable', 'integer', 'min:0', 'max:100'],
             'login_page.template' => ['nullable', 'in:v1,v2'],
+            'login_page.initial_password' => ['nullable', 'string', 'min:8', 'max:128'],
+            'login_page.clear_initial_password' => ['nullable', 'boolean'],
         ]);
         $actor = $request->user();
         $tenantId = $this->access->tenantId($actor);
         $settings = $this->banners->replaceLoginPage($tenantId, $data['login_page']);
+        $initialPassword = (string) ($data['login_page']['initial_password'] ?? '');
+        if ($initialPassword !== '') {
+            $this->initialPasswords->setPassword($tenantId, $initialPassword);
+        } elseif (! empty($data['login_page']['clear_initial_password'])) {
+            $this->initialPasswords->setPassword($tenantId, null);
+        }
+        $settings['initial_password_configured'] = $this->initialPasswords->configured($tenantId);
 
-        $this->audit->record($tenantId, $actor, 'student_login_page.updated', 'tenant_setting', (string) $tenantId, null, $settings);
+        $this->audit->record($tenantId, $actor, 'student_login_page.updated', 'tenant_setting', (string) $tenantId, null, [
+            'title' => $settings['title'],
+            'template' => $settings['template'],
+            'initial_password_configured' => $settings['initial_password_configured'],
+        ]);
 
         return response()->json(['ok' => true, 'login_page' => $settings]);
     }

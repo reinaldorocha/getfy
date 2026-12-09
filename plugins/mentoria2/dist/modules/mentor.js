@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=1d65489bda7b';
-import { renderAudienceBadge } from './shell.js?v=1d65489bda7b';
+import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=8dc8af038049';
+import { renderAudienceBadge } from './shell.js?v=8dc8af038049';
 
 function mentorPagination(screen) {
   const meta = window.M2Data.mentorListState?.[screen]?.meta;
@@ -2008,6 +2008,11 @@ export function viewMentorProducts() {
                     <option value="v1" ${loginPage.template === 'v1' ? 'selected' : ''}>Cartão centralizado</option>
                     <option value="v2" ${loginPage.template === 'v2' ? 'selected' : ''}>Imagem lateral</option>
                   </select>
+                </label>
+                <label class="m2-field-group" style="grid-column:1 / -1;">
+                  <span class="m2-field-label">Senha inicial para novos alunos</span>
+                  <input id="m2-login-page-initial-password" class="m2-input" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="${loginPage.initial_password_configured ? 'Senha configurada; deixe vazio para manter' : 'Mínimo de 8 caracteres'}">
+                  <span class="m2-form-hint">Usada apenas em contas novas. No primeiro acesso, o aluno deverá criar uma senha própria. ${loginPage.initial_password_configured ? '<span style="display:flex;align-items:center;gap:8px;margin-top:8px"><input id="m2-login-page-clear-initial-password" type="checkbox"> Remover a senha inicial salva</span>' : ''}</span>
                 </label>
               </div>
               <div style="display:flex; justify-content:flex-end; margin-top:14px;">

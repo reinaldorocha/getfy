@@ -128,6 +128,9 @@ class StudentHomeBannerService
                 ? min(100, max(0, (int) $saved['background_overlay_opacity']))
                 : $defaults['background_overlay_opacity'],
             'template' => in_array($saved['template'] ?? null, ['v1', 'v2'], true) ? $saved['template'] : $defaults['template'],
+            'initial_password_configured' => Schema::hasTable('mentoria2_tenant_settings')
+                && Schema::hasColumn('mentoria2_tenant_settings', 'initial_password_encrypted')
+                && (bool) DB::table('mentoria2_tenant_settings')->where('tenant_id', $tenantId)->value('initial_password_encrypted'),
         ];
     }
 

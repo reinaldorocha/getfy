@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks } from './core.js?v=1d65489bda7b';
+import { state, icon, escapeHtml, plainTextWithBreaks } from './core.js?v=8dc8af038049';
 
 export function viewTutor() {
     const hasAiAccess = window.M2Data?.has_ai_access !== false;

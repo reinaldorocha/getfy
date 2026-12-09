@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
 
 const props = defineProps({
     tenant: { type: Number, required: true },
@@ -9,9 +9,11 @@ const props = defineProps({
 });
 
 const form = useForm({ email: '', password: '', remember: false });
+const page = usePage();
 const isSplit = computed(() => props.loginPage.template === 'v2');
 const title = computed(() => props.loginPage.title || 'Acesse sua mentoria');
 const subtitle = computed(() => props.loginPage.subtitle || 'Entre com seu e-mail e senha para continuar seus estudos.');
+const forgotPasswordUrl = computed(() => `/esqueci-senha?redirect=${encodeURIComponent(`/mentoria2-estudos/${props.tenant}/login`)}`);
 const backgroundStyle = computed(() => ({
     backgroundColor: props.loginPage.background_color || '#0B0B0C',
     backgroundImage: props.loginPage.background_image ? `url("${props.loginPage.background_image}")` : undefined,
@@ -67,6 +69,10 @@ function submit() {
                     Este link expirou ou o acesso à mentoria não está ativo. Entre com sua conta para continuar.
                 </div>
 
+                <div v-if="page.props.flash?.status" class="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200" role="status">
+                    {{ page.props.flash.status }}
+                </div>
+
                 <form class="space-y-5" @submit.prevent="submit">
                     <div>
                         <label for="mentoria-email" class="mb-2 block text-sm font-medium text-zinc-200">E-mail</label>
@@ -85,6 +91,11 @@ function submit() {
                         {{ form.processing ? 'Entrando…' : 'Entrar na mentoria' }}
                     </button>
                 </form>
+                <p class="mt-5 text-center">
+                    <a :href="forgotPasswordUrl" class="text-sm font-medium text-zinc-300 underline underline-offset-4 hover:text-white">
+                        Esqueci minha senha
+                    </a>
+                </p>
             </div>
         </section>
     </main>

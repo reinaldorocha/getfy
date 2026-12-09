@@ -60,11 +60,23 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Plugins\Mentoria2\Services\StudentInitialPasswordService;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CheckoutController extends Controller
 {
+    private function isMentoria2Product(Product $product): bool
+    {
+        $config = $product->checkout_config ?? [];
+        $marker = is_array($config) ? ($config['_plugin_product'] ?? null) : null;
+
+        return $product->type === Product::TYPE_LINK
+            && is_array($marker)
+            && ($marker['slug'] ?? null) === 'mentoria2'
+            && (int) $product->tenant_id > 0;
+    }
+
     private function rollbackFailedOrder(?Order $order, \Throwable $originalError): void
     {
         if ($order === null) {
@@ -951,6 +963,9 @@ class CheckoutController extends Controller
             }
         } else {
             $plainPassword = Str::random(32);
+            if ($this->isMentoria2Product($product)) {
+                $plainPassword = app(StudentInitialPasswordService::class)->passwordForTenant((int) $product->tenant_id) ?? $plainPassword;
+            }
         }
         $passwordHash = bcrypt($plainPassword);
 
@@ -972,6 +987,10 @@ class CheckoutController extends Controller
                 $user->update(['password' => $passwordHash]);
             }
             Cache::put('access_password.' . $user->id . '.' . $product->id, $plainPassword, now()->addHours(2));
+            $orderMetadata['access_password_temp'] = encrypt($plainPassword);
+        }
+        if ($this->isMentoria2Product($product) && $user->wasRecentlyCreated && $plainPassword !== null) {
+            app(StudentInitialPasswordService::class)->requireChange((int) $product->tenant_id, $user);
             $orderMetadata['access_password_temp'] = encrypt($plainPassword);
         }
 
@@ -2915,6 +2934,9 @@ class CheckoutController extends Controller
             $plainPassword = ($passwordMode === 'default' && $defaultPassword !== '') ? $defaultPassword : Str::random(12);
         } else {
             $plainPassword = Str::random(32);
+            if ($this->isMentoria2Product($product)) {
+                $plainPassword = app(StudentInitialPasswordService::class)->passwordForTenant((int) $product->tenant_id) ?? $plainPassword;
+            }
         }
         $passwordHash = bcrypt($plainPassword);
 
@@ -2958,6 +2980,10 @@ class CheckoutController extends Controller
                 $user->update(['password' => $passwordHash]);
             }
             Cache::put('access_password.' . $user->id . '.' . $product->id, $plainPassword, now()->addHours(2));
+            $orderMetadata['access_password_temp'] = encrypt($plainPassword);
+        }
+        if ($this->isMentoria2Product($product) && $user->wasRecentlyCreated && $plainPassword !== null) {
+            app(StudentInitialPasswordService::class)->requireChange((int) $product->tenant_id, $user);
             $orderMetadata['access_password_temp'] = encrypt($plainPassword);
         }
 
@@ -3141,6 +3167,9 @@ class CheckoutController extends Controller
             $plainPassword = ($passwordMode === 'default' && $defaultPassword !== '') ? $defaultPassword : Str::random(12);
         } else {
             $plainPassword = Str::random(32);
+            if ($this->isMentoria2Product($product)) {
+                $plainPassword = app(StudentInitialPasswordService::class)->passwordForTenant((int) $product->tenant_id) ?? $plainPassword;
+            }
         }
         $passwordHash = bcrypt($plainPassword);
 
@@ -3163,6 +3192,10 @@ class CheckoutController extends Controller
                 $user->update(['password' => $passwordHash]);
             }
             Cache::put('access_password.' . $user->id . '.' . $product->id, $plainPassword, now()->addHours(2));
+            $orderMetadata['access_password_temp'] = encrypt($plainPassword);
+        }
+        if ($this->isMentoria2Product($product) && $user->wasRecentlyCreated && $plainPassword !== null) {
+            app(StudentInitialPasswordService::class)->requireChange((int) $product->tenant_id, $user);
             $orderMetadata['access_password_temp'] = encrypt($plainPassword);
         }
 

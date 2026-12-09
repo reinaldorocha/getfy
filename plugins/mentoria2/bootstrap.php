@@ -92,13 +92,17 @@ return static function (): void {
                     ->whereNumber('tenant')->name('index');
                 Route::get('/{tenant}/login', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'showLogin'])
                     ->whereNumber('tenant')->name('login');
+                Route::get('/{tenant}/trocar-senha', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'showPasswordChange'])
+                    ->whereNumber('tenant')->middleware(['auth', 'role:aluno'])->name('password.change');
+                Route::post('/{tenant}/trocar-senha', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'changePassword'])
+                    ->whereNumber('tenant')->middleware(['auth', 'role:aluno', 'throttle:platform-login'])->name('password.change.store');
                 Route::post('/{tenant}/login', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'login'])
                     ->whereNumber('tenant')->middleware('throttle:member-login')->name('login.post');
                 Route::get('/{tenant}/access/{user}', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'magicAccess'])
                     ->whereNumber('tenant')->whereNumber('user')->middleware(['signed', 'throttle:magic-access'])->name('magic-access');
             });
 
-        Route::middleware(['web', 'auth', 'role:aluno'])
+        Route::middleware(['web', 'auth', 'role:aluno', \Plugins\Mentoria2\Http\Middleware\EnsureStudentPasswordChanged::class])
             ->prefix('mentoria2-estudos')
             ->name('mentoria2.student.')
             ->group($routes);

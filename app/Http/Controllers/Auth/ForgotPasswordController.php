@@ -18,16 +18,24 @@ class ForgotPasswordController extends Controller
         protected TenantMailConfigService $mailConfig
     ) {}
 
-    public function showLinkRequestForm(): Response
+    public function showLinkRequestForm(Request $request): Response
     {
-        return Inertia::render('Auth/ForgotPassword');
+        return Inertia::render('Auth/ForgotPassword', [
+            'redirect' => $this->mentoriaRedirect($request->query('redirect')),
+        ]);
     }
 
     public function sendResetLinkEmail(Request $request): RedirectResponse
     {
         $request->validate([
             'email' => ['required', 'email'],
+            'redirect' => ['nullable', 'string', 'regex:/^\/mentoria2-estudos\/[0-9]+\/login$/'],
         ]);
+
+        $redirect = $this->mentoriaRedirect($request->input('redirect'));
+        if ($redirect !== null) {
+            app()->instance('password_reset_redirect', $redirect);
+        }
 
         // Usar o SMTP configurado nas Configurações (E-mail) em vez do .env
         $this->mailConfig->applyMailerConfigForTenant(null);
@@ -63,5 +71,12 @@ class ForgotPasswordController extends Controller
         }
 
         return back()->with('status', 'Se o e-mail estiver cadastrado, você receberá o link de redefinição em sua caixa de entrada.');
+    }
+
+    private function mentoriaRedirect(mixed $redirect): ?string
+    {
+        return is_string($redirect) && preg_match('#^/mentoria2-estudos/[0-9]+/login$#', $redirect)
+            ? $redirect
+            : null;
     }
 }

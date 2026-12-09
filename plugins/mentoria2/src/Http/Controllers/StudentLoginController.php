@@ -7,9 +7,12 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 use Plugins\Mentoria2\Services\AccessService;
+use Plugins\Mentoria2\Services\StudentInitialPasswordService;
+use Illuminate\Validation\Rules\Password;
 use Plugins\Mentoria2\Services\StudentHomeBannerService;
 
 class StudentLoginController extends Controller
@@ -17,11 +20,15 @@ class StudentLoginController extends Controller
     public function __construct(
         private readonly AccessService $access,
         private readonly StudentHomeBannerService $settings,
+        private readonly StudentInitialPasswordService $initialPasswords,
     ) {}
 
     public function showLogin(Request $request, int $tenant): Response|RedirectResponse
     {
         if (Auth::check() && Auth::user()->isAluno() && $this->access->studentHasTenantAccess(Auth::user(), $tenant)) {
+            if ($this->initialPasswords->changeRequired($tenant, Auth::user())) {
+                return redirect()->to('/mentoria2-estudos/'.$tenant.'/trocar-senha');
+            }
             return redirect()->to('/mentoria2-estudos/'.$tenant);
         }
 
@@ -62,6 +69,10 @@ class StudentLoginController extends Controller
 
         $request->session()->regenerate();
 
+        if ($this->initialPasswords->changeRequired($tenant, $user)) {
+            return redirect()->to('/mentoria2-estudos/'.$tenant.'/trocar-senha');
+        }
+
         return redirect()->to('/mentoria2-estudos/'.$tenant);
     }
 
@@ -75,6 +86,48 @@ class StudentLoginController extends Controller
         Auth::login($student);
         $request->session()->regenerate();
 
+        if ($this->initialPasswords->changeRequired($tenant, $student)) {
+            return redirect()->to('/mentoria2-estudos/'.$tenant.'/trocar-senha');
+        }
+
         return redirect()->to('/mentoria2-estudos/'.$tenant);
+    }
+
+    public function showPasswordChange(Request $request, int $tenant): Response|RedirectResponse
+    {
+        $student = $request->user();
+        abort_unless($student && $student->isAluno() && $this->access->studentHasTenantAccess($student, $tenant), 403);
+
+        if (! $this->initialPasswords->changeRequired($tenant, $student)) {
+            return redirect()->to('/mentoria2-estudos/'.$tenant);
+        }
+
+        return Inertia::render('Mentoria2/StudentPasswordChange', [
+            'tenant' => $tenant,
+            'loginPage' => $this->settings->loginPageForTenant($tenant),
+        ]);
+    }
+
+    public function changePassword(Request $request, int $tenant): RedirectResponse
+    {
+        $student = $request->user();
+        abort_unless($student && $student->isAluno() && $this->access->studentHasTenantAccess($student, $tenant), 403);
+
+        $data = $request->validate([
+            'password' => ['required', 'confirmed', Password::defaults()],
+        ], [
+            'password.required' => 'Informe sua nova senha.',
+            'password.confirmed' => 'A confirmação da senha não confere.',
+            'password.min' => 'A senha deve ter pelo menos 8 caracteres.',
+        ]);
+
+        $student->forceFill(['password' => Hash::make($data['password'])])->save();
+        $this->initialPasswords->completeChange($tenant, $student);
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->to('/mentoria2-estudos/'.$tenant.'/login')->with('status', 'Senha alterada. Entre novamente com sua nova senha.');
     }
 }

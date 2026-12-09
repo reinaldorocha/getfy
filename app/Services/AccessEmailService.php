@@ -96,7 +96,7 @@ class AccessEmailService
 
         $senha = '';
         $passwordCacheKey = null;
-        if ($product->type === Product::TYPE_AREA_MEMBROS && $order->user_id && $order->product_id) {
+        if (($product->type === Product::TYPE_AREA_MEMBROS || $this->isMentoria2Product($product)) && $order->user_id && $order->product_id) {
             $passwordCacheKey = 'access_password.' . $order->user_id . '.' . $order->product_id;
             $decrypted = null;
             $meta = $order->metadata ?? [];
@@ -186,11 +186,11 @@ class AccessEmailService
             if (! empty($template['logo_url'])) {
                 $bodyHtml = $this->prependLogoToBody($template['logo_url'], $bodyHtml);
             }
-            if ($product->type === Product::TYPE_AREA_MEMBROS
+            if (($product->type === Product::TYPE_AREA_MEMBROS || $this->isMentoria2Product($product))
                 && $senha !== ''
                 && ! str_contains($bodyTextBeforeReplace !== '' ? $bodyTextBeforeReplace : $bodyHtmlBeforeReplace, '{senha}')
             ) {
-                $bodyHtml = $this->appendMemberAreaPasswordCredentialsBlock($bodyHtml, $customerEmail, $senha);
+                $bodyHtml = $this->appendMemberAreaPasswordCredentialsBlock($bodyHtml, $customerEmail, $senha, $this->isMentoria2Product($product));
             }
         }
 
@@ -309,7 +309,7 @@ class AccessEmailService
         }
 
         $password = '';
-        if ($product->type === Product::TYPE_AREA_MEMBROS && $order->user_id && $order->product_id) {
+        if (($product->type === Product::TYPE_AREA_MEMBROS || $this->isMentoria2Product($product)) && $order->user_id && $order->product_id) {
             $passwordCacheKey = 'access_password.' . $order->user_id . '.' . $order->product_id;
             $decrypted = null;
             $meta = $order->metadata ?? [];
@@ -525,8 +525,11 @@ class AccessEmailService
         return $img.$bodyHtml;
     }
 
-    private function appendMemberAreaPasswordCredentialsBlock(string $bodyHtml, string $email, string $password): string
+    private function appendMemberAreaPasswordCredentialsBlock(string $bodyHtml, string $email, string $password, bool $mentoria2 = false): string
     {
+        if ($mentoria2) {
+            $bodyHtml .= '<p style="font-size:13px;line-height:1.5;color:#78350f;">No primeiro acesso à Mentoria 2.0, será solicitado que você crie uma senha pessoal.</p>';
+        }
         $block = '<div style="margin:24px 0 0;padding:20px;background:#fffbeb;border:1px solid #f59e0b;border-radius:8px;">'
             .'<p style="margin:0 0 10px;font-size:14px;line-height:1.5;color:#92400e;"><strong>Guarde seus dados de acesso</strong></p>'
             .'<p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#78350f;">O botão de acesso acima entra automaticamente na sua conta. Se você sair ou usar outro aparelho, faça login na área de membros com:</p>'

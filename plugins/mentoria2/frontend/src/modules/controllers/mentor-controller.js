@@ -466,6 +466,8 @@ export function handleMentorAction({
       primary_color: document.getElementById('m2-login-page-primary-color')?.value || '#D7192A',
       background_overlay_opacity: Number(document.getElementById('m2-login-page-overlay')?.value ?? 50),
       template: document.getElementById('m2-login-page-template')?.value || 'v1',
+      initial_password: document.getElementById('m2-login-page-initial-password')?.value || '',
+      clear_initial_password: Boolean(document.getElementById('m2-login-page-clear-initial-password')?.checked),
     };
     api('/mentoria2/settings/login-page', { method: 'PUT', body: JSON.stringify({ login_page: loginPage }) })
       .then(result => {

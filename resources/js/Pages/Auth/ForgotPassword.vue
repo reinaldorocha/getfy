@@ -4,6 +4,9 @@ import { useForm, Link, usePage } from '@inertiajs/vue3';
 import Button from '@/components/ui/Button.vue';
 
 const page = usePage();
+const props = defineProps({
+    redirect: { type: String, default: '' },
+});
 const status = computed(() => page.props.flash?.status ?? null);
 const branding = computed(() => page.props.public_branding ?? {});
 const primary = computed(() => branding.value.theme_primary || '#c8fa64');
@@ -13,6 +16,7 @@ const logoDark = computed(() => branding.value.app_logo_icon_dark || logoLight.v
 
 const form = useForm({
     email: '',
+    redirect: props.redirect || '',
 });
 
 function submit() {
@@ -41,6 +45,7 @@ function submit() {
             </div>
 
             <form class="space-y-5" @submit.prevent="submit">
+                <input v-if="form.redirect" v-model="form.redirect" type="hidden" name="redirect" />
                 <div>
                     <label for="email" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">E-mail</label>
                     <input
@@ -61,7 +66,7 @@ function submit() {
 
             <p class="text-center">
                 <Link
-                    href="/login"
+                    :href="props.redirect || '/login'"
                     class="wl-link text-sm font-medium hover:underline focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-zinc-950 rounded"
                 >
                     Voltar ao login

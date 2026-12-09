@@ -3,7 +3,7 @@
  * Manages student domain state: student profile, gamification, notebooks, notifications, and announcements.
  */
 
-import { state } from '../core.js?v=1d65489bda7b';
+import { state } from '../core.js?v=8dc8af038049';
 
 class StudentStore {
   get student() {

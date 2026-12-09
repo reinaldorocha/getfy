@@ -44,6 +44,9 @@ class StudentController extends Controller
         if (! $student || ! $student->isAluno() || ! $this->access->studentHasTenantAccess($student, $tenant)) {
             return redirect()->to('/mentoria2-estudos/'.$tenant.'/login');
         }
+        if (app(\Plugins\Mentoria2\Services\StudentInitialPasswordService::class)->changeRequired($tenant, $student)) {
+            return redirect()->to('/mentoria2-estudos/'.$tenant.'/trocar-senha');
+        }
         $this->access->assertStudentAccess($student, $tenant);
 
         return Inertia::render('Plugin/mentoria2/Student', [

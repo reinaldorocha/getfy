@@ -37,11 +37,17 @@ class ResetPasswordController extends Controller
 
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function ($user, $password) {
+            function ($user, $password) use ($request) {
                 $user->forceFill([
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
                 ])->save();
+
+                $redirect = $request->input('redirect');
+                if (is_string($redirect) && preg_match('#^/mentoria2-estudos/([0-9]+)/login$#', $redirect, $matches)) {
+                    app(\Plugins\Mentoria2\Services\StudentInitialPasswordService::class)
+                        ->completeChange((int) $matches[1], $user);
+                }
 
                 event(new PasswordReset($user));
             }
@@ -49,7 +55,7 @@ class ResetPasswordController extends Controller
 
         if ($status === Password::PASSWORD_RESET) {
             $redirect = $request->input('redirect');
-            if ($redirect && \Illuminate\Support\Str::startsWith($redirect, '/')) {
+            if ($redirect && \Illuminate\Support\Str::startsWith($redirect, '/') && ! \Illuminate\Support\Str::startsWith($redirect, '//') && ! str_contains($redirect, '\\')) {
                 return redirect($redirect)->with('status', __($status));
             }
             return redirect()->route('login')->with('status', __($status));
