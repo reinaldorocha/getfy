@@ -28,6 +28,8 @@ class ScheduleEngineService
         if ($contestSettings?->allowed_schedule_mode === 'fixed_days') {
             $configuration['schedule_mode'] = 'fixed_days';
             $configuration['allowed_schedule_mode'] = 'fixed_days';
+            // A fixed-day plan is a dated calendar, even if the student has cycle mode selected.
+            $configuration['tipo'] = 'agendado';
             if ((int) $contestSettings->fixed_days_duration > 0) {
                 $configuration['fixed_days'] = (int) $contestSettings->fixed_days_duration;
                 $configuration['dias_corridos'] = (int) $contestSettings->fixed_days_duration;
