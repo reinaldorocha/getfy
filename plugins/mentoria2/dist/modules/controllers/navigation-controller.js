@@ -35,13 +35,10 @@ export function handleNavigationEvent(event, {
     const targetDeckId = navId || state.activeDeckId || window.M2Data.flashcardDecks?.[0]?.id;
     if (targetDeckId) {
       state.activeDeckId = targetDeckId;
-      const targetDeck = (window.M2Data.flashcardDecks || []).find(deck => String(deck.id).toLowerCase() === String(targetDeckId).toLowerCase());
-      // O aluno recebe somente seus cartões autorizados no payload inicial. A rota
-      // administrativa de cartões é exclusiva do mentor e não deve ser consultada
-      // para completar baralhos vazios do aluno.
       const canLoadAdministrativeDeckCards = targetMode === 'mentor' || state.mode === 'mentor';
-      if (canLoadAdministrativeDeckCards && (!targetDeck || !Array.isArray(targetDeck.cards) || targetDeck.cards.length === 0)) {
-        loadDeckCards(targetDeckId, api).then(() => render());
+      const canLoadStudentDeckCards = state.mode === 'student';
+      if ((canLoadAdministrativeDeckCards || canLoadStudentDeckCards) && targetDeckId) {
+        loadDeckCards(targetDeckId, api, state).then(() => render()).catch(() => showToast('Não foi possível carregar todos os cartões deste baralho.', 'error'));
       }
     }
   }

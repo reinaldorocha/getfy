@@ -751,7 +751,7 @@ export function viewFlashcards() {
                 </div>
                 <div>
                   <h2 style="font-size:18px; font-weight:700;">${escapeHtml(deck.title || deck.name || '')}</h2>
-                  <span style="font-size:12px; color:var(--text-muted); display:block; margin-top:2px;">${escapeHtml(deck.subject || '')} · Criado por ${escapeHtml(deck.author || 'Mentor')}</span>
+                  ${deck.subject ? `<span style="font-size:12px; color:var(--text-muted); display:block; margin-top:2px;">${escapeHtml(deck.subject)}</span>` : ''}
                 </div>
                 <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:12px; background:var(--bg-card); padding:10px; border-radius:var(--radius-md);">
                   <div>
@@ -783,6 +783,9 @@ export function viewFlashcards() {
 export function viewDeck() {
   const decks = window.M2Data.flashcardDecks || [];
   const deck = decks.find(item => String(item.id) === String(state.activeDeckId)) || decks[0];
+  if (deck && Number(deck.cards_count || deck.totalCards || 0) > 0 && (!Array.isArray(deck.cards) || deck.cards.length === 0)) {
+    return `<div class="m2-content"><div class="m2-card" style="text-align:center; padding:48px 24px;"><div class="m2-page-title-group"><span class="m2-eyebrow">Estudo de Flashcards</span><h1 class="m2-page-title">Carregando cartões</h1><p class="m2-page-subtitle">Preparando todos os cartões deste baralho.</p></div></div></div>`;
+  }
   if (!deck || !deck.cards || deck.cards.length === 0) {
     return `
         <div class="m2-content">

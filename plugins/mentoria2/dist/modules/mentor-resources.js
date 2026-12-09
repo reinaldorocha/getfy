@@ -82,12 +82,34 @@ export async function loadContestSyllabus(contestId, request) {
   window.M2Data.topics = Array.isArray(response.topics) ? response.topics : [];
 }
 
-export async function loadDeckCards(deckId, request) {
-  const response = await request(`/mentoria2/flashcard-decks/${encodeURIComponent(deckId)}/cards?per_page=100`);
+export async function loadDeckCards(deckId, request, state = null) {
+  const studentMode = state?.mode === 'student';
+  const tenantId = state?.tenantId || 1;
+  const baseUrl = studentMode
+    ? `${state?.context?.resourceBase || state?.workspaceBase || `/mentoria2-estudos/${tenantId}`}/flashcard-decks/${encodeURIComponent(deckId)}/cards`
+    : `/mentoria2/flashcard-decks/${encodeURIComponent(deckId)}/cards`;
+  const perPage = 100;
+  const cards = [];
+  let page = 1;
+  let lastPage = 1;
+  let deckInfo = null;
+  let total = 0;
+
+  do {
+    const response = await request(`${baseUrl}?page=${page}&per_page=${perPage}`);
+    deckInfo ||= response.deck || null;
+    cards.push(...(Array.isArray(response.data) ? response.data : []));
+    lastPage = Math.max(1, Number(response.meta?.last_page || 1));
+    total = Number(response.meta?.total || cards.length);
+    page += 1;
+  } while (page <= lastPage);
+
   window.M2Data = window.M2Data || {};
+  window.M2Data.flashcardDecks = Array.isArray(window.M2Data.flashcardDecks)
+    ? window.M2Data.flashcardDecks
+    : [];
   let deck = (window.M2Data.flashcardDecks || []).find(item => String(item.id).toLowerCase() === String(deckId).toLowerCase());
-  const rawCards = Array.isArray(response.data) ? response.data : [];
-  const normalizedCards = rawCards.map(c => ({
+  const normalizedCards = cards.map(c => ({
     id: c.id,
     front: c.front,
     back: c.back,
@@ -97,21 +119,22 @@ export async function loadDeckCards(deckId, request) {
     difficulty: 'Normal'
   }));
 
-  if (!deck && response.deck) {
+  if (!deck && deckInfo) {
     deck = {
-      id: response.deck.id,
-      title: response.deck.name,
-      name: response.deck.name,
-      subject: response.deck.subject || '',
+      id: deckInfo.id,
+      title: deckInfo.name,
+      name: deckInfo.name,
+      subject: deckInfo.subject || '',
       isShared: true,
-      totalCards: normalizedCards.length,
+      totalCards: total,
+      cards_count: total,
       cards: normalizedCards
     };
     window.M2Data.flashcardDecks.push(deck);
   } else if (deck) {
     deck.cards = normalizedCards;
-    deck.totalCards = normalizedCards.length;
-    deck.cards_count = normalizedCards.length;
+    deck.totalCards = total;
+    deck.cards_count = total;
   }
-  return response.meta || {};
+  return { current_page: 1, last_page: lastPage, per_page: perPage, total };
 }

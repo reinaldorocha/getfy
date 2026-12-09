@@ -586,7 +586,7 @@ class StudentController extends Controller
                 ->orderBy('position')->orderBy('name')
                 ->get();
 
-        $cards = $allDeckIds === []
+        $cardCounts = $allDeckIds === []
             ? collect()
             : DB::table('mentoria2_flashcards')
                 ->where('tenant_id', $tenantId)
@@ -595,31 +595,15 @@ class StudentController extends Controller
                 ->where(function ($query) use ($ownDeckIds): void {
                     $query->whereIn('deck_id', $ownDeckIds)->orWhere('content_status', 'publicado');
                 })
-                ->orderBy('created_at')
-                ->limit(100)
-                ->get();
+                ->select('deck_id', DB::raw('COUNT(*) as cards_count'))
+                ->groupBy('deck_id')
+                ->get()
+                ->keyBy('deck_id');
+        foreach ($decks as $deck) {
+            $deck->cards_count = (int) ($cardCounts->get($deck->id)?->cards_count ?? 0);
+        }
 
-        $cardReviews = DB::table('mentoria2_flashcard_reviews')
-            ->where('tenant_id', $tenantId)
-            ->where('student_id', $studentId)
-            ->orderByDesc('reviewed_at')
-            ->get()
-            ->unique('card_id')
-            ->keyBy('card_id');
-
-        $cards = $cards->map(function ($card) use ($cardReviews) {
-            $review = $cardReviews->get($card->id);
-            $card->alternatives = $this->decodeJson($card->alternatives);
-            $card->alternative_explanations = $this->decodeJson($card->alternative_explanations);
-            $card->tags = $this->decodeJson($card->tags);
-            $card->repetitions = (int) ($review?->repetitions ?? 0);
-            $card->interval_days = (int) ($review?->interval_days ?? 0);
-            $card->ease_factor = (float) ($review?->ease_factor ?? 2.5);
-            $card->next_review = $review?->next_review;
-            $card->last_review = $review?->reviewed_at;
-            $card->last_quality = $review?->quality;
-            return $card;
-        });
+        $cards = collect();
 
         $visibleQuestionIds = $this->audience->visibleIds($student, $tenantId, 'question');
         $questions = $visibleQuestionIds === []
