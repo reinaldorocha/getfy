@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=bff511cc5eb7';
-import { renderAudienceBadge } from './shell.js?v=bff511cc5eb7';
+import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=c83b522291cb';
+import { renderAudienceBadge } from './shell.js?v=c83b522291cb';
 
 function mentorPagination(screen) {
   const meta = window.M2Data.mentorListState?.[screen]?.meta;

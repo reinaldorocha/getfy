@@ -1,5 +1,5 @@
 import { h, ref } from 'vue';
-import { csrfToken, requestJson } from './api/client.js?v=bff511cc5eb7';
+import { csrfToken, requestJson } from './api/client.js?v=c83b522291cb';
 
 export const csrf = csrfToken;
 export const api = requestJson;

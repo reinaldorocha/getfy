@@ -13,29 +13,29 @@ import {
   hydrateDataFromPayload,
   getAnnouncements,
   saveAnnouncements
-} from './core.js?v=bff511cc5eb7';
-import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=bff511cc5eb7';
-import { getFilteredStudyQuestions } from './study.js?v=bff511cc5eb7';
-import { renderAudienceSelector } from './shell.js?v=bff511cc5eb7';
-import { exportDiagrammedPdf } from './curriculum.js?v=bff511cc5eb7';
-import { handleNavigationEvent } from './controllers/navigation-controller.js?v=bff511cc5eb7';
-import { handleRadarAction } from './controllers/radar-controller.js?v=bff511cc5eb7';
-import { handlePlanningAction } from './controllers/planning-controller.js?v=bff511cc5eb7';
-import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=bff511cc5eb7';
-import { handlePracticeAction } from './controllers/practice-controller.js?v=bff511cc5eb7';
-import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=bff511cc5eb7';
-import { handleResourcesAction } from './controllers/resources-controller.js?v=bff511cc5eb7';
-import { handleAssessmentAction } from './controllers/assessment-controller.js?v=bff511cc5eb7';
-import { handleEssayAction } from './controllers/essay-controller.js?v=bff511cc5eb7';
-import { handleAiAction } from './controllers/ai-controller.js?v=bff511cc5eb7';
+} from './core.js?v=c83b522291cb';
+import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=c83b522291cb';
+import { getFilteredStudyQuestions } from './study.js?v=c83b522291cb';
+import { renderAudienceSelector } from './shell.js?v=c83b522291cb';
+import { exportDiagrammedPdf } from './curriculum.js?v=c83b522291cb';
+import { handleNavigationEvent } from './controllers/navigation-controller.js?v=c83b522291cb';
+import { handleRadarAction } from './controllers/radar-controller.js?v=c83b522291cb';
+import { handlePlanningAction } from './controllers/planning-controller.js?v=c83b522291cb';
+import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=c83b522291cb';
+import { handlePracticeAction } from './controllers/practice-controller.js?v=c83b522291cb';
+import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=c83b522291cb';
+import { handleResourcesAction } from './controllers/resources-controller.js?v=c83b522291cb';
+import { handleAssessmentAction } from './controllers/assessment-controller.js?v=c83b522291cb';
+import { handleEssayAction } from './controllers/essay-controller.js?v=c83b522291cb';
+import { handleAiAction } from './controllers/ai-controller.js?v=c83b522291cb';
 import {
   handleMentorAction,
   handleMentorChange,
   handleMentorInput,
   updateAudienceDOM
-} from './controllers/mentor-controller.js?v=bff511cc5eb7';
-import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=bff511cc5eb7';
-import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=bff511cc5eb7';
+} from './controllers/mentor-controller.js?v=c83b522291cb';
+import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=c83b522291cb';
+import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=c83b522291cb';
 
 function planningBase() {
   const tenantId = state.tenantId || 1;

@@ -453,22 +453,10 @@ class StudentController extends Controller
         $availabilityByContest = is_array($prefSettings['availability_by_contest'] ?? null)
             ? $prefSettings['availability_by_contest']
             : [];
-        $contestsWithDatedPlans = DB::table('mentoria2_schedules as s')
-            ->join('mentoria2_schedule_items as i', 'i.schedule_id', '=', 's.id')
-            ->where('s.tenant_id', $tenantId)
-            ->where('s.student_id', $studentId)
-            ->where('s.is_active', true)
-            ->whereNotNull('i.planned_date')
-            ->distinct()
-            ->pluck('s.contest_id')
-            ->map(fn ($id) => (string) $id)
-            ->all();
         $pendingOnboardingContestIds = $contests
             ->filter(fn ($contest) => (bool) ($contest->onboarding_visible ?? true))
             ->filter(fn ($contest) => in_array((string) $contest->id, $eligibleOnboardingContestIds, true))
-            ->filter(fn ($contest) => ! in_array((string) $contest->id, $onboardedContestIds, true)
-                || (($contest->allowed_schedule_mode ?? null) === 'fixed_days'
-                    && ! in_array((string) $contest->id, $contestsWithDatedPlans, true)))
+            ->filter(fn ($contest) => ! in_array((string) $contest->id, $onboardedContestIds, true))
             ->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
 
         $activeContestId = null;

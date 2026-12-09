@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=bff511cc5eb7';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=bff511cc5eb7';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=c83b522291cb';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=c83b522291cb';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -392,7 +392,7 @@ export function viewOnboarding() {
               </div>
               ${selectedContest?.allowed_schedule_mode === 'fixed_days' && Number(selectedContest?.fixed_days_duration) > 0 ? `
                 <div class="m2-card" style="padding:16px;">
-                  <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">DuraÃ§Ã£o do planejamento</span>
+                  <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Duração do planejamento</span>
                   <strong style="color:var(--text-main);">${Number(selectedContest.fixed_days_duration)} dias corridos</strong>
                 </div>
               ` : ''}
