@@ -1,9 +1,9 @@
 import { h, onMounted, onUnmounted, ref } from 'vue';
-import { initMentoria2App, destroyMentoria2App, state, navigate, showToast, toggleTheme, render } from './m2-app.js?v=d39eb1ce1656';
-import { M2Data } from './m2-data.js?v=d39eb1ce1656';
-import { icon, ICONS } from './m2-icons.js?v=d39eb1ce1656';
-import { EDITAL_PROMPT, QUESTIONS_PROMPT, FLASHCARDS_PROMPT } from './prompts.js?v=d39eb1ce1656';
-import { field, renderIcon, btn } from './shared.js?v=d39eb1ce1656';
+import { initMentoria2App, destroyMentoria2App, state, navigate, showToast, toggleTheme, render } from './m2-app.js?v=036a4a6ef857';
+import { M2Data } from './m2-data.js?v=036a4a6ef857';
+import { icon, ICONS } from './m2-icons.js?v=036a4a6ef857';
+import { EDITAL_PROMPT, QUESTIONS_PROMPT, FLASHCARDS_PROMPT } from './prompts.js?v=036a4a6ef857';
+import { field, renderIcon, btn } from './shared.js?v=036a4a6ef857';
 
 export const Mentoria2Index = {
     name: 'Mentoria2Index',

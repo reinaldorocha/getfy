@@ -812,8 +812,16 @@ export function renderFixedStudyCard(item, dayKey) {
 }
 
 export function viewFixedSchedule({ fixedDays, activeContest }) {
-  const items = scheduleItems({ calendar: Boolean(state.calendarRangeKey) });
-  const allRawItems = state.calendarRangeKey ? state.calendarItems : (window.M2Data.scheduleItems || []);
+  const itemsById = new Map();
+  scheduleItems({ calendar: false }).forEach(item => itemsById.set(String(item.id), item));
+  if (state.calendarRangeKey) {
+    scheduleItems({ calendar: true }).forEach(item => itemsById.set(String(item.id), item));
+  }
+  const items = [...itemsById.values()].sort((a, b) =>
+    String(a.planned_date || '9999-12-31').localeCompare(String(b.planned_date || '9999-12-31'))
+    || (Number(a.position) || 0) - (Number(b.position) || 0)
+  );
+  const allRawItems = items;
   const todayKey = dateKey(new Date());
 
   // Data de início do ciclo (menor planned_date dos itens agendados ou hoje)
