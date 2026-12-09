@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=c16c9c775892';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=c16c9c775892';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=965f026ebb49';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=965f026ebb49';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];

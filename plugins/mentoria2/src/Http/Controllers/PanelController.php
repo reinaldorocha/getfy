@@ -315,13 +315,32 @@ class PanelController extends Controller
             'settings.cohort_id' => ['sometimes', 'nullable', 'uuid'],
             'settings.getfy_course_ids' => ['sometimes', 'array', 'max:100'],
             'settings.getfy_course_ids.*' => ['string', 'max:80'],
+            'settings.access_duration_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:3650'],
         ]);
 
         $actor = $request->user();
         $tenantId = $this->access->tenantId($actor);
         $accessMode = $data['access_mode'] ?? null;
         $capabilities = $data['capabilities'] ?? null;
-        $settings = $data['settings'] ?? [];
+        $incomingSettings = $data['settings'] ?? [];
+        unset($incomingSettings['access_duration_enabled_at']);
+        $currentProductConfig = DB::table('mentoria2_products')
+            ->where('product_id', (string) $product->id)
+            ->first(['settings']);
+        $previousSettings = $this->decodeJson($currentProductConfig?->settings ?? null);
+        $settings = array_merge($previousSettings, $incomingSettings);
+
+        if (array_key_exists('access_duration_days', $data['settings'] ?? [])) {
+            if ($settings['access_duration_days'] === null) {
+                unset($settings['access_duration_days'], $settings['access_duration_enabled_at']);
+            } elseif (empty($previousSettings['access_duration_days'])) {
+                // Current members begin at activation; future members use their own
+                // product_user.created_at timestamp in AccessService.
+                $settings['access_duration_enabled_at'] = now()->toIso8601String();
+            } else {
+                $settings['access_duration_enabled_at'] = $previousSettings['access_duration_enabled_at'] ?? now()->toIso8601String();
+            }
+        }
 
         if (array_key_exists('getfy_course_ids', $settings)) {
             $selectedCourseIds = array_values(array_unique(array_map('strval', $settings['getfy_course_ids'] ?? [])));

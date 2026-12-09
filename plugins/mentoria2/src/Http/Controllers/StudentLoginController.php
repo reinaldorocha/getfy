@@ -25,17 +25,28 @@ class StudentLoginController extends Controller
 
     public function showLogin(Request $request, int $tenant): Response|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->isAluno() && $this->access->studentHasTenantAccess(Auth::user(), $tenant)) {
-            if ($this->initialPasswords->changeRequired($tenant, Auth::user())) {
-                return redirect()->to('/mentoria2-estudos/'.$tenant.'/trocar-senha');
+        $expiredDetails = null;
+        if (Auth::check() && Auth::user()->isAluno()) {
+            if ($this->access->studentHasTenantAccess(Auth::user(), $tenant)) {
+                if ($this->initialPasswords->changeRequired($tenant, Auth::user())) {
+                    return redirect()->to('/mentoria2-estudos/'.$tenant.'/trocar-senha');
+                }
+                return redirect()->to('/mentoria2-estudos/'.$tenant);
             }
-            return redirect()->to('/mentoria2-estudos/'.$tenant);
+
+            $expiredDetails = $this->access->expiredAccessDetails(Auth::user(), $tenant);
+            if ($expiredDetails) {
+                Auth::logout();
+            }
         }
 
         return Inertia::render('Mentoria2/StudentLogin', [
             'tenant' => $tenant,
             'loginPage' => $this->settings->loginPageForTenant($tenant),
             'invalidLink' => $request->boolean('invalid_link'),
+            'accessExpired' => $request->boolean('access_expired') || (bool) $expiredDetails || (bool) $request->session()->get('mentoria_access_expired'),
+            'supportUrl' => $expiredDetails['support_url'] ?? $request->session()->get('mentoria_expired_support_url'),
+            'supportEmail' => $expiredDetails['support_email'] ?? $request->session()->get('mentoria_expired_support_email'),
         ]);
     }
 
@@ -60,9 +71,17 @@ class StudentLoginController extends Controller
 
         $user = Auth::user();
         if (! $user->isAluno() || ! $this->access->studentHasTenantAccess($user, $tenant)) {
+            $expiredDetails = $user->isAluno() ? $this->access->expiredAccessDetails($user, $tenant) : null;
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+
+            if ($expiredDetails) {
+                return redirect()->to('/mentoria2-estudos/'.$tenant.'/login?access_expired=1')
+                    ->with('mentoria_access_expired', true)
+                    ->with('mentoria_expired_support_url', $expiredDetails['support_url'])
+                    ->with('mentoria_expired_support_email', $expiredDetails['support_email']);
+            }
 
             return back()->withErrors(['email' => 'Este usuário não possui acesso ativo a esta mentoria.'])->onlyInput('email');
         }
@@ -80,6 +99,14 @@ class StudentLoginController extends Controller
     {
         $student = User::query()->find($user);
         if (! $student || ! $student->isAluno() || ! $this->access->studentHasTenantAccess($student, $tenant)) {
+            $expiredDetails = $student?->isAluno() ? $this->access->expiredAccessDetails($student, $tenant) : null;
+            if ($expiredDetails) {
+                return redirect()->to('/mentoria2-estudos/'.$tenant.'/login?access_expired=1')
+                    ->with('mentoria_access_expired', true)
+                    ->with('mentoria_expired_support_url', $expiredDetails['support_url'])
+                    ->with('mentoria_expired_support_email', $expiredDetails['support_email']);
+            }
+
             return redirect()->to('/mentoria2-estudos/'.$tenant.'/login?invalid_link=1');
         }
 

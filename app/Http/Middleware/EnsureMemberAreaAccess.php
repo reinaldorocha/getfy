@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use App\Services\UserProductAccessService;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureMemberAreaAccess
@@ -36,6 +37,17 @@ class EnsureMemberAreaAccess
         }
 
         if (! $product->hasMemberAreaAccess($request->user())) {
+            $expiredGrant = app(UserProductAccessService::class)
+                ->expiredMentoriaCourseGrantDetails($request->user(), $product);
+            if ($expiredGrant) {
+                $contact = $expiredGrant['support_url'] ?: $expiredGrant['support_email'];
+                $message = 'Seu prazo de acesso a este curso, liberado pela Mentoria, terminou. Entre em contato com o suporte para renovar.';
+                if ($contact) {
+                    $message .= ' Suporte: '.$contact;
+                }
+                abort(403, $message);
+            }
+
             return redirect()->route('checkout.show', ['slug' => $product->checkout_slug])
                 ->with('error', 'Você não tem acesso a esta área. Adquira o produto para continuar.');
         }

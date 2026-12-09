@@ -5,6 +5,7 @@ namespace Plugins\Mentoria2\Services;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\StorageService;
+use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -160,7 +161,7 @@ class AccessService
     {
         $tenantId = $this->tenantId($actor);
         $student = User::query()->whereKey($studentId)->where('role', User::ROLE_ALUNO)->first();
-        if (! $student || ! $this->studentHasTenantAccess($student, $tenantId)) {
+        if (! $student || ! $this->studentHasTenantMembership($student, $tenantId)) {
             throw new NotFoundHttpException('Aluno não encontrado no acesso Mentoria2 deste tenant.');
         }
 
@@ -169,7 +170,21 @@ class AccessService
 
     public function assertStudentAccess(User $student, int $tenantId): void
     {
-        if (! $student->isAluno() || ! $this->studentHasTenantAccess($student, $tenantId)) {
+        if (! $student->isAluno()) {
+            throw new AccessDeniedHttpException('Você não possui acesso ativo ao Mentoria2 deste produtor.');
+        }
+
+        if (! $this->studentHasTenantAccess($student, $tenantId)) {
+            $expiredDetails = $this->expiredAccessDetails($student, $tenantId);
+            if ($expiredDetails) {
+                $contact = $expiredDetails['support_url'] ?: $expiredDetails['support_email'];
+                $message = 'Seu prazo de acesso à Mentoria e aos cursos vinculados terminou. Entre em contato com o suporte para renovar.';
+                if ($contact) {
+                    $message .= ' Suporte: '.$contact;
+                }
+                throw new AccessDeniedHttpException($message);
+            }
+
             throw new AccessDeniedHttpException('Você não possui acesso ativo ao Mentoria2 deste produtor.');
         }
     }
@@ -189,6 +204,11 @@ class AccessService
 
     public function studentHasTenantAccess(User $student, int $tenantId): bool
     {
+        return $this->activeProductMemberships($student, $tenantId)->isNotEmpty();
+    }
+
+    public function studentHasTenantMembership(User $student, int $tenantId): bool
+    {
         $productIds = $this->eligibleProductIds($tenantId);
 
         return DB::table('product_user')
@@ -201,6 +221,130 @@ class AccessService
             ->where('products.is_active', true)
             ->whereIn('product_user.product_id', $productIds)
             ->exists();
+    }
+
+    /**
+     * Return the active Mentoria product memberships for a student.
+     *
+     * @return Collection<int, object>
+     */
+    private function activeProductMemberships(User $student, int $tenantId): Collection
+    {
+        $productIds = $this->eligibleProductIds($tenantId);
+
+        return DB::table('product_user')
+            ->join('mentoria2_products', 'mentoria2_products.product_id', '=', 'product_user.product_id')
+            ->join('products', 'products.id', '=', 'product_user.product_id')
+            ->where('product_user.user_id', $student->id)
+            ->where('mentoria2_products.tenant_id', $tenantId)
+            ->where('mentoria2_products.is_active', true)
+            ->where('products.tenant_id', $tenantId)
+            ->where('products.is_active', true)
+            ->whereIn('product_user.product_id', $productIds)
+            ->get([
+                'product_user.product_id',
+                'product_user.created_at as membership_created_at',
+                'mentoria2_products.settings',
+                'mentoria2_products.capabilities',
+            ])
+            ->filter(fn (object $membership): bool => ! $this->membershipExpired($membership));
+    }
+
+    private function membershipExpiresAt(object $membership): ?Carbon
+    {
+        $settings = $this->decodeJson($membership->settings ?? null);
+        $days = (int) ($settings['access_duration_days'] ?? 0);
+        if ($days < 1) {
+            return null;
+        }
+
+        $enabledAt = ! empty($settings['access_duration_enabled_at'])
+            ? Carbon::parse($settings['access_duration_enabled_at'])
+            : null;
+        $membershipCreatedAt = ! empty($membership->membership_created_at)
+            ? Carbon::parse($membership->membership_created_at)
+            : null;
+
+        // Existing students start when the mentor enables the rule. New purchases
+        // use their own product_user timestamp.
+        $startsAt = $membershipCreatedAt;
+        if ($enabledAt && (! $startsAt || $startsAt->lt($enabledAt))) {
+            $startsAt = $enabledAt;
+        }
+
+        return ($startsAt ?? $enabledAt ?? now())->copy()->addDays($days);
+    }
+
+    private function membershipExpired(object $membership): bool
+    {
+        $expiresAt = $this->membershipExpiresAt($membership);
+
+        return $expiresAt !== null && $expiresAt->lte(now());
+    }
+
+    /**
+     * @return array{expires_at: string, support_url: ?string, support_email: ?string}|null
+     */
+    public function expiredAccessDetails(User $student, int $tenantId): ?array
+    {
+        if ($this->studentHasTenantAccess($student, $tenantId)) {
+            return null;
+        }
+
+        $expired = $this->allProductMemberships($student, $tenantId)
+            ->filter(fn (object $membership): bool => $this->membershipExpired($membership))
+            ->sortByDesc(fn (object $membership) => $this->membershipExpiresAt($membership)?->timestamp ?? 0)
+            ->first();
+
+        if (! $expired) {
+            return null;
+        }
+
+        $config = $this->decodeJson($expired->checkout_config ?? null);
+        $supportButton = $config['support_button'] ?? [];
+        $footer = $config['footer'] ?? [];
+        $supportUrl = $this->safeSupportUrl((string) ($supportButton['url'] ?? ''));
+        $supportEmail = trim((string) ($footer['support_email'] ?? ''));
+        if (! filter_var($supportEmail, FILTER_VALIDATE_EMAIL)) {
+            $supportEmail = '';
+        }
+
+        return [
+            'expires_at' => $this->membershipExpiresAt($expired)?->toIso8601String() ?? '',
+            'support_url' => $supportUrl,
+            'support_email' => $supportEmail !== '' ? $supportEmail : null,
+        ];
+    }
+
+    private function safeSupportUrl(string $url): ?string
+    {
+        $url = trim($url);
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        return filter_var($url, FILTER_VALIDATE_URL) && in_array($scheme, ['http', 'https'], true)
+            ? $url
+            : null;
+    }
+
+    /** @return Collection<int, object> */
+    private function allProductMemberships(User $student, int $tenantId): Collection
+    {
+        $productIds = $this->eligibleProductIds($tenantId);
+
+        return DB::table('product_user')
+            ->join('mentoria2_products', 'mentoria2_products.product_id', '=', 'product_user.product_id')
+            ->join('products', 'products.id', '=', 'product_user.product_id')
+            ->where('product_user.user_id', $student->id)
+            ->where('mentoria2_products.tenant_id', $tenantId)
+            ->where('mentoria2_products.is_active', true)
+            ->where('products.tenant_id', $tenantId)
+            ->whereIn('product_user.product_id', $productIds)
+            ->get([
+                'product_user.product_id',
+                'product_user.created_at as membership_created_at',
+                'mentoria2_products.settings',
+                'products.checkout_config',
+            ]);
     }
 
     public function studentCapabilities(User $student, int $tenantId): array
@@ -220,18 +364,8 @@ class AccessService
             ->first(['bonus_full_access_until']);
 
         if (! $bonusRow || $bonusRow->bonus_full_access_until === null) {
-            $productIds = $this->eligibleProductIds($tenantId);
-            $hasAutoBonusProduct = DB::table('product_user')
-                ->join('mentoria2_products', 'mentoria2_products.product_id', '=', 'product_user.product_id')
-                ->where('product_user.user_id', $studentId)
-                ->where('mentoria2_products.tenant_id', $tenantId)
-                ->where('mentoria2_products.is_active', true)
-                ->whereIn('product_user.product_id', $productIds)
-                ->get(['mentoria2_products.settings'])
-                ->contains(function ($row) {
-                    $st = $this->decodeJson($row->settings);
-                    return ! empty($st['auto_bonus_7d']);
-                });
+            $hasAutoBonusProduct = $this->activeProductMemberships($student, $tenantId)
+                ->contains(fn (object $row): bool => ! empty($this->decodeJson($row->settings ?? null)['auto_bonus_7d']));
 
             if ($hasAutoBonusProduct) {
                 $this->grantBonusAccess($tenantId, $studentId, 7);
@@ -239,18 +373,7 @@ class AccessService
             }
         }
 
-        $productIds = $this->eligibleProductIds($tenantId);
-
-        $rows = DB::table('product_user')
-            ->join('mentoria2_products', 'mentoria2_products.product_id', '=', 'product_user.product_id')
-            ->join('products', 'products.id', '=', 'product_user.product_id')
-            ->where('product_user.user_id', $studentId)
-            ->where('mentoria2_products.tenant_id', $tenantId)
-            ->where('mentoria2_products.is_active', true)
-            ->where('products.tenant_id', $tenantId)
-            ->where('products.is_active', true)
-            ->whereIn('product_user.product_id', $productIds)
-            ->pluck('mentoria2_products.capabilities');
+        $rows = $this->activeProductMemberships($student, $tenantId)->pluck('capabilities');
 
         $caps = [];
         foreach ($rows as $row) {
@@ -275,19 +398,7 @@ class AccessService
             return true;
         }
 
-        $studentId = (int) $student->id;
-        $productIds = $this->eligibleProductIds($tenantId);
-
-        $rows = DB::table('product_user')
-            ->join('mentoria2_products', 'mentoria2_products.product_id', '=', 'product_user.product_id')
-            ->join('products', 'products.id', '=', 'product_user.product_id')
-            ->where('product_user.user_id', $studentId)
-            ->where('mentoria2_products.tenant_id', $tenantId)
-            ->where('mentoria2_products.is_active', true)
-            ->where('products.tenant_id', $tenantId)
-            ->where('products.is_active', true)
-            ->whereIn('product_user.product_id', $productIds)
-            ->get(['mentoria2_products.capabilities', 'mentoria2_products.settings']);
+        $rows = $this->activeProductMemberships($student, $tenantId);
 
         if ($rows->isEmpty()) {
             return false;
@@ -319,18 +430,8 @@ class AccessService
 
     public function productIdsForStudent(User $student, int $tenantId): array
     {
-        $productIds = $this->eligibleProductIds($tenantId);
-
-        return DB::table('product_user')
-            ->join('mentoria2_products', 'mentoria2_products.product_id', '=', 'product_user.product_id')
-            ->join('products', 'products.id', '=', 'product_user.product_id')
-            ->where('product_user.user_id', $student->id)
-            ->where('mentoria2_products.tenant_id', $tenantId)
-            ->where('mentoria2_products.is_active', true)
-            ->where('products.tenant_id', $tenantId)
-            ->where('products.is_active', true)
-            ->whereIn('product_user.product_id', $productIds)
-            ->pluck('product_user.product_id')
+        return $this->activeProductMemberships($student, $tenantId)
+            ->pluck('product_id')
             ->map(fn ($id) => (string) $id)
             ->values()
             ->all();
@@ -357,11 +458,22 @@ class AccessService
             ->where('mentoria2_products.is_active', true)
             ->where('products.is_active', true)
             ->whereIn('mentoria2_products.tenant_id', $eligibleByTenant->keys()->all())
-            ->get(['mentoria2_products.tenant_id', 'product_user.product_id'])
-            ->filter(fn ($row) => isset($eligibleByTenant[(int) $row->tenant_id][(string) $row->product_id]))
+            ->get([
+                'mentoria2_products.tenant_id',
+                'product_user.product_id',
+                'product_user.created_at as membership_created_at',
+                'mentoria2_products.settings',
+            ])
+            ->filter(function (object $membership) use ($eligibleByTenant): bool {
+                if (! isset($eligibleByTenant[(int) $membership->tenant_id][(string) $membership->product_id])) {
+                    return false;
+                }
+
+                return ! $this->membershipExpired($membership);
+            })
             ->pluck('tenant_id')
             ->unique()
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($tenantId): int => (int) $tenantId)
             ->values()
             ->all();
     }
@@ -433,7 +545,8 @@ class AccessService
             ->where('products.type', Product::TYPE_AREA_MEMBROS)
             ->where('products.is_active', true)
             ->pluck('products.id')
-            ->map(fn ($id) => (string) $id);
+            ->map(fn ($id) => (string) $id)
+            ->filter(fn (string $id): bool => app(\App\Services\UserProductAccessService::class)->userOwnsProduct($student, $id));
 
         $sourceProductIds = $this->productIdsForStudent($student, $tenantId);
         $linkedCourseIds = $sourceProductIds === []

@@ -43,7 +43,18 @@ class StudentController extends Controller
     public function index(Request $request, int $tenant): Response|RedirectResponse
     {
         $student = $request->user();
-        if (! $student || ! $student->isAluno() || ! $this->access->studentHasTenantAccess($student, $tenant)) {
+        if (! $student || ! $student->isAluno()) {
+            return redirect()->to('/mentoria2-estudos/'.$tenant.'/login');
+        }
+        if (! $this->access->studentHasTenantAccess($student, $tenant)) {
+            $expiredDetails = $this->access->expiredAccessDetails($student, $tenant);
+            if ($expiredDetails) {
+                return redirect()->to('/mentoria2-estudos/'.$tenant.'/login?access_expired=1')
+                    ->with('mentoria_access_expired', true)
+                    ->with('mentoria_expired_support_url', $expiredDetails['support_url'])
+                    ->with('mentoria_expired_support_email', $expiredDetails['support_email']);
+            }
+
             return redirect()->to('/mentoria2-estudos/'.$tenant.'/login');
         }
         if (app(\Plugins\Mentoria2\Services\StudentInitialPasswordService::class)->changeRequired($tenant, $student)) {

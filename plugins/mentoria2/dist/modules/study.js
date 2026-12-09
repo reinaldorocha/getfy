@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer, render } from './core.js?v=c16c9c775892';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer, render } from './core.js?v=965f026ebb49';
 
 export function formatDateTime(isoString) {
   if (!isoString) return '';

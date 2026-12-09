@@ -6,6 +6,9 @@ const props = defineProps({
     tenant: { type: Number, required: true },
     loginPage: { type: Object, required: true },
     invalidLink: { type: Boolean, default: false },
+    accessExpired: { type: Boolean, default: false },
+    supportUrl: { type: String, default: null },
+    supportEmail: { type: String, default: null },
 });
 
 const form = useForm({ email: '', password: '', remember: false });
@@ -67,6 +70,14 @@ function submit() {
 
                 <div v-if="invalidLink" class="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-200" role="status">
                     Este link expirou ou o acesso à mentoria não está ativo. Entre com sua conta para continuar.
+                </div>
+
+                <div v-if="accessExpired" class="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-100" role="status">
+                    Seu prazo de acesso à Mentoria e aos cursos vinculados terminou. Entre em contato com o suporte para renovar seu acesso.
+                    <div v-if="supportUrl || supportEmail" class="mt-2 flex flex-wrap gap-3 font-semibold">
+                        <a v-if="supportUrl" :href="supportUrl" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2">Falar com o suporte</a>
+                        <a v-if="supportEmail" :href="`mailto:${supportEmail}`" class="underline underline-offset-2">{{ supportEmail }}</a>
+                    </div>
                 </div>
 
                 <div v-if="page.props.flash?.status" class="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200" role="status">

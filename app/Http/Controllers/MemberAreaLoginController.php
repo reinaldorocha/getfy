@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\MemberActivityLog;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\UserProductAccessService;
 use App\Support\MemberAreaLoginPageProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,9 +69,20 @@ class MemberAreaLoginController extends Controller
         }
         $request->session()->regenerate();
         if (! $product->hasMemberAreaAccess(Auth::user())) {
+            $expiredGrant = app(UserProductAccessService::class)
+                ->expiredMentoriaCourseGrantDetails(Auth::user(), $product);
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+            if ($expiredGrant) {
+                $contact = $expiredGrant['support_url'] ?: $expiredGrant['support_email'];
+                $message = 'Seu prazo de acesso a este curso, liberado pela Mentoria, terminou. Entre em contato com o suporte para renovar.';
+                if ($contact) {
+                    $message .= ' Suporte: '.$contact;
+                }
+
+                return back()->withErrors(['email' => $message])->onlyInput('email');
+            }
             return back()->withErrors(['email' => 'Você não tem acesso a esta área.'])->onlyInput('email');
         }
         return redirect()->intended(route('member-area-app.show', ['slug' => $slug]));

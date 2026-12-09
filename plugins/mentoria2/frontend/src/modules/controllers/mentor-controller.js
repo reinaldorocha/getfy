@@ -2779,6 +2779,12 @@ export function handleMentorAction({
     const accessMode = document.querySelector('input[name="m2-prod-access-mode"]:checked')?.value || 'full';
     const contestIds = Array.from(document.querySelectorAll('input[name="m2-prod-contest"]:checked')).map(el => el.value);
     const getfyCourseIds = Array.from(document.querySelectorAll('input[name="m2-prod-getfy-course"]:checked')).map(el => el.value);
+    const rawAccessDurationDays = document.getElementById('m2-prod-access-duration')?.value?.trim() || '';
+    const accessDurationDays = rawAccessDurationDays === '' ? null : Number(rawAccessDurationDays);
+    if (accessDurationDays !== null && (!Number.isInteger(accessDurationDays) || accessDurationDays < 1 || accessDurationDays > 3650)) {
+      showToast('Informe um prazo entre 1 e 3650 dias.', 'error');
+      return true;
+    }
     const cohortId = document.getElementById('m2-prod-cohort')?.value || null;
     const autoBonus7d = Boolean(document.getElementById('m2-prod-auto-bonus-7d')?.checked);
     const aiEnabled = Boolean(document.getElementById('m2-prod-ai-enabled')?.checked);
@@ -2805,6 +2811,7 @@ export function handleMentorAction({
         access_mode: accessMode,
         contest_ids: contestIds,
         getfy_course_ids: getfyCourseIds,
+        access_duration_days: accessDurationDays,
         cohort_id: cohortId,
         auto_bonus_7d: autoBonus7d,
         ai_enabled: aiEnabled,

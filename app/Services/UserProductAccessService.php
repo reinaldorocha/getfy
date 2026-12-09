@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\MemberModule;
 use App\Models\Product;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -28,14 +29,39 @@ class UserProductAccessService
     public function userOwnsProduct(User $user, string|int $productId): bool
     {
         $candidates = $this->productIdCandidates($productId);
+        $directProduct = $user->products()->whereIn('products.id', $candidates)->first();
 
-        if ($user->products()->whereIn('products.id', $candidates)->exists()) {
-            return true;
+        if ($directProduct) {
+            return ! $this->directMentoriaMembershipExpired($user, $directProduct);
         }
 
         $product = Product::query()->whereIn('id', $candidates)->first();
-
         return $product ? $this->hasMentoriaCourseGrant($user, $product) : false;
+    }
+
+    private function directMentoriaMembershipExpired(User $user, Product $product): bool
+    {
+        if (! Schema::hasTable('mentoria2_products')) {
+            return false;
+        }
+
+        $membership = DB::table('product_user')
+            ->join('mentoria2_products as mp', 'mp.product_id', '=', 'product_user.product_id')
+            ->where('product_user.user_id', $user->id)
+            ->where('product_user.product_id', (string) $product->id)
+            ->where('mp.is_active', true)
+            ->where('mp.tenant_id', $product->tenant_id)
+            ->first(['mp.settings', 'product_user.created_at as membership_created_at']);
+
+        if (! $membership) {
+            return false;
+        }
+
+        $settings = json_decode((string) ($membership->settings ?? ''), true);
+
+        return is_array($settings)
+            && ! empty($settings['mentoria2_explicitly_enabled'])
+            && $this->mentoriaMembershipExpired($settings, $membership->membership_created_at ?? null);
     }
 
     public function hasMentoriaCourseGrant(User $user, Product $course): bool
@@ -57,6 +83,29 @@ class UserProductAccessService
             $set[(string) $id] = true;
             if (is_numeric($id)) {
                 $set[(int) $id] = true;
+            }
+        }
+
+        if (Schema::hasTable('mentoria2_products')) {
+            $expiredDirectMemberships = DB::table('product_user')
+                ->join('mentoria2_products as mp', 'mp.product_id', '=', 'product_user.product_id')
+                ->where('product_user.user_id', $user->id)
+                ->where('mp.is_active', true)
+                ->get(['product_user.product_id', 'product_user.created_at as membership_created_at', 'mp.settings']);
+
+            foreach ($expiredDirectMemberships as $membership) {
+                $settings = json_decode((string) ($membership->settings ?? ''), true);
+                if (! is_array($settings)
+                    || empty($settings['mentoria2_explicitly_enabled'])
+                    || ! $this->mentoriaMembershipExpired($settings, $membership->membership_created_at ?? null)
+                ) {
+                    continue;
+                }
+
+                unset($set[(string) $membership->product_id]);
+                if (is_numeric($membership->product_id)) {
+                    unset($set[(int) $membership->product_id]);
+                }
             }
         }
 
@@ -86,7 +135,7 @@ class UserProductAccessService
             ->where('mp.is_active', true)
             ->where('source.is_active', true)
             ->whereColumn('source.tenant_id', 'mp.tenant_id')
-            ->select('mp.tenant_id', 'mp.settings');
+            ->select('mp.tenant_id', 'mp.settings', 'product_user.created_at as membership_created_at');
 
         if ($tenantId !== null) {
             $query->where('mp.tenant_id', $tenantId);
@@ -96,6 +145,10 @@ class UserProductAccessService
         foreach ($query->get() as $row) {
             $settings = json_decode((string) ($row->settings ?? ''), true);
             if (! is_array($settings) || empty($settings['mentoria2_explicitly_enabled'])) {
+                continue;
+            }
+
+            if ($this->mentoriaMembershipExpired($settings, $row->membership_created_at ?? null)) {
                 continue;
             }
 
@@ -125,6 +178,93 @@ class UserProductAccessService
         }
 
         return array_values(array_unique($grantedIds));
+    }
+
+    /**
+     * @return array{expires_at: string, support_url: ?string, support_email: ?string}|null
+     */
+    public function expiredMentoriaCourseGrantDetails(User $user, Product $course): ?array
+    {
+        if (! Schema::hasTable('mentoria2_products')) {
+            return null;
+        }
+
+        $rows = DB::table('product_user')
+            ->join('mentoria2_products as mp', 'mp.product_id', '=', 'product_user.product_id')
+            ->join('products as source', 'source.id', '=', 'product_user.product_id')
+            ->where('product_user.user_id', $user->id)
+            ->where('mp.is_active', true)
+            ->where('source.is_active', true)
+            ->where('mp.tenant_id', $course->tenant_id)
+            ->whereColumn('source.tenant_id', 'mp.tenant_id')
+            ->get([
+                'mp.settings',
+                'product_user.created_at as membership_created_at',
+                'source.checkout_config',
+            ]);
+
+        foreach ($rows as $row) {
+            $settings = json_decode((string) ($row->settings ?? ''), true);
+            if (! is_array($settings)
+                || empty($settings['mentoria2_explicitly_enabled'])
+                || ! $this->mentoriaMembershipExpired($settings, $row->membership_created_at ?? null)
+                || ! in_array((string) $course->id, array_map('strval', (array) ($settings['getfy_course_ids'] ?? [])), true)
+            ) {
+                continue;
+            }
+
+            $config = json_decode((string) ($row->checkout_config ?? ''), true);
+            $config = is_array($config) ? $config : [];
+            $supportUrl = $this->safeSupportUrl((string) ($config['support_button']['url'] ?? ''));
+            $supportEmail = trim((string) ($config['footer']['support_email'] ?? ''));
+            if (! filter_var($supportEmail, FILTER_VALIDATE_EMAIL)) {
+                $supportEmail = '';
+            }
+            $days = (int) ($settings['access_duration_days'] ?? 0);
+            $enabledAt = ! empty($settings['access_duration_enabled_at']) ? Carbon::parse($settings['access_duration_enabled_at']) : null;
+            $createdAt = $row->membership_created_at ? Carbon::parse($row->membership_created_at) : null;
+            $startsAt = $createdAt;
+            if ($enabledAt && (! $startsAt || $startsAt->lt($enabledAt))) {
+                $startsAt = $enabledAt;
+            }
+
+            return [
+                'expires_at' => ($startsAt ?? $enabledAt ?? now())->copy()->addDays($days)->toIso8601String(),
+                'support_url' => $supportUrl,
+                'support_email' => $supportEmail !== '' ? $supportEmail : null,
+            ];
+        }
+
+        return null;
+    }
+
+    private function mentoriaMembershipExpired(array $settings, mixed $membershipCreatedAt): bool
+    {
+        $days = (int) ($settings['access_duration_days'] ?? 0);
+        if ($days < 1) {
+            return false;
+        }
+
+        $enabledAt = ! empty($settings['access_duration_enabled_at'])
+            ? Carbon::parse($settings['access_duration_enabled_at'])
+            : null;
+        $createdAt = $membershipCreatedAt ? Carbon::parse($membershipCreatedAt) : null;
+        $startsAt = $createdAt;
+        if ($enabledAt && (! $startsAt || $startsAt->lt($enabledAt))) {
+            $startsAt = $enabledAt;
+        }
+
+        return ($startsAt ?? $enabledAt ?? now())->copy()->addDays($days)->lte(now());
+    }
+
+    private function safeSupportUrl(string $url): ?string
+    {
+        $url = trim($url);
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        return filter_var($url, FILTER_VALIDATE_URL) && in_array($scheme, ['http', 'https'], true)
+            ? $url
+            : null;
     }
 
     public function hasOwnedProductId(array $ownedSet, string|int|null $productId): bool

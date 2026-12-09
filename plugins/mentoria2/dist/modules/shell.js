@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=c16c9c775892';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=965f026ebb49';
 
 export function renderTopbar() {
     const unread = Number(window.M2Data?.notifications?.unread_count || 0);
@@ -2095,6 +2095,7 @@ export   function renderFloatingMiniTimer() {
       const linkedContestIds = Array.isArray(st.contest_ids) ? st.contest_ids.map(String) : [];
       const linkedGetfyCourseIds = Array.isArray(st.getfy_course_ids) ? st.getfy_course_ids.map(String) : [];
       const linkedCohortId = st.cohort_id ? String(st.cohort_id) : '';
+      const accessDurationDays = Number(st.access_duration_days) > 0 ? Number(st.access_duration_days) : '';
 
       return `
         <div class="m2-modal-overlay" data-action="close-modal-backdrop">
@@ -2189,6 +2190,12 @@ export   function renderFloatingMiniTimer() {
                     </div>
                   </label>
                 </div>
+              </div>
+
+              <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:14px;">
+                <label for="m2-prod-access-duration" style="font-size:13px; color:var(--text-main); font-weight:700; display:block; margin-bottom:6px;">Prazo de acesso à Mentoria e aos cursos vinculados</label>
+                <input id="m2-prod-access-duration" class="m2-input" type="number" min="1" max="3650" step="1" value="${accessDurationDays}" placeholder="Ilimitado" style="width:100%; max-width:220px;">
+                <span style="font-size:11px; color:var(--text-muted); display:block; margin-top:6px;">Informe os dias. Deixe vazio para acesso ilimitado. Alunos atuais começam a contar quando você ativa o prazo; novas matrículas contam da aquisição. Ao vencer, o acesso é bloqueado e o histórico fica salvo.</span>
               </div>
 
               <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:14px;">
