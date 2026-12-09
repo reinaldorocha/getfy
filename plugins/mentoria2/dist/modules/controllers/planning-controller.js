@@ -105,6 +105,7 @@ export function handlePlanningAction({
 
   if (action === 'start-generating-plan') {
     capturePlanDraft();
+    state.planGenerating = false;
     state.onboardingStep = 5;
     render();
     return true;
@@ -124,13 +125,16 @@ export function handlePlanningAction({
   }
 
   if (action === 'generate-study-plan') {
+    if (state.planGenerating) return true;
     const draft = capturePlanDraft();
     if (!draft.contestId) { showToast('Escolha um concurso antes de gerar o plano.', 'error'); return true; }
     const configuration = planConfiguration(draft);
     configuration.use_ai = false;
     const weeklyHours = Object.values(draft.hours).reduce((sum, value) => sum + (Number(value) || 0), 0);
     if (weeklyHours <= 0) { showToast('Informe pelo menos uma hora disponivel na semana.', 'error'); return true; }
-    showToast('Calculando seu plano de estudos...', 'info');
+    state.planGenerating = true;
+    render();
+    showToast('Criando seu planejamento...', 'info');
     api(`${planningBase()}/active-contest`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId }) })
       .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ availability: { hours: draft.hours, weekly_hours: weeklyHours }, settings: { study_plan: configuration } }) }))
       .then(() => api(`${planningBase()}/schedules/generate`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId, mode: draft.mode, configuration }) }))
@@ -138,6 +142,7 @@ export function handlePlanningAction({
       .then(() => api(`${planningBase()}/data?contest_id=${encodeURIComponent(draft.contestId)}`))
       .then(payload => {
         hydrateDataFromPayload(payload);
+        state.planGenerating = false;
         state.contestId = draft.contestId;
         state.calendarCursor = calendarKey(new Date());
         state.calendarRangeKey = '';
@@ -146,7 +151,11 @@ export function handlePlanningAction({
         return loadPlanningCalendar();
       })
       .then(() => showToast('Plano de estudos gerado com sucesso.', 'success'))
-      .catch(() => showToast('Nao foi possivel gerar o cronograma.', 'error'));
+      .catch(() => {
+        state.planGenerating = false;
+        render();
+        showToast('Nao foi possivel gerar o cronograma.', 'error');
+      });
     return true;
   }
 

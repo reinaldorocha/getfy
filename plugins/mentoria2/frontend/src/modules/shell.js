@@ -153,10 +153,6 @@ export function renderDesktopNotification() {
 
           <div class="m2-sidebar-footer">
             <div class="m2-sidebar-footer-actions">
-              <button type="button" class="m2-sidebar-footer-btn" data-nav="mentor-help" title="Central de Ajuda">
-                ${icon('help-circle', 14)}
-                <span class="m2-sidebar-footer-btn-label">Ajuda</span>
-              </button>
             </div>
             <div class="m2-user-badge">
               <div class="m2-avatar">${window.M2Data.mentor?.initials || ''}</div>
@@ -236,10 +232,6 @@ export function renderDesktopNotification() {
 
         <div class="m2-sidebar-footer">
           <div class="m2-sidebar-footer-actions">
-            <button type="button" class="m2-sidebar-footer-btn" data-nav="help" title="Central de Ajuda">
-              ${icon('help-circle', 14)}
-              <span class="m2-sidebar-footer-btn-label">Ajuda</span>
-            </button>
           </div>
           ${isSingleQuestionsProduct ? `
             <div style="background:var(--accent-teal-soft); border:1px solid var(--accent-teal); border-radius:var(--radius-md); padding:10px 12px; margin-bottom:10px; font-size:11px; color:var(--text-main);">
@@ -1339,7 +1331,7 @@ export   function renderFloatingMiniTimer() {
 
               <div id="m2-spreadsheet-existing-field" style="display:none; margin-top:8px;">
                 <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:2px;">Selecione o Concurso Existente:</label>
-                <select id="m2-spreadsheet-contest-select" class="m2-field-input" style="width:100%; padding:7px 10px; font-size:12px;">
+                <select id="m2-spreadsheet-contest-select" class="m2-field-input" data-action="select-spreadsheet-contest" style="width:100%; padding:7px 10px; font-size:12px;">
                   ${contests.map(c => `<option value="${c.id}" ${c.id === state.contestId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
                 </select>
               </div>

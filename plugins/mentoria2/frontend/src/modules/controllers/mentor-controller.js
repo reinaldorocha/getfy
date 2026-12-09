@@ -1274,6 +1274,8 @@ export function handleMentorAction({
     return true;
   }
 
+  if (action === 'select-spreadsheet-contest') return true;
+
   if (action === 'change-spreadsheet-file') {
     const fileInput = document.getElementById('m2-spreadsheet-file-input');
     const file = fileInput?.files?.[0];

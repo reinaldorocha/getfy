@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=724c98872769';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=724c98872769';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=0ada3d90b561';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=0ada3d90b561';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -363,30 +363,41 @@ export function viewOnboarding() {
           </div>
         ` : ''}
 
-        <!-- PASSO 5: Tela Animada de Geração Inteligente com IA -->
+        <!-- PASSO 5: Revisão e criação do planejamento -->
         ${step === 5 ? `
           <div class="m2-card m2-onboarding-card m2-generating-card">
-            <div class="m2-generating-spinner-wrap">
-              <div class="m2-generating-spinner"></div>
-              <span class="m2-generating-icon">🤖</span>
+            <div style="width:56px; height:56px; border-radius:16px; background:var(--accent-teal-soft); color:var(--accent-teal); display:grid; place-items:center; margin:0 auto 16px;">
+              ${icon('calendar-days', 28)}
             </div>
-            <h2 class="m2-onboarding-title">Gerando seu plano de estudos personalizado...</h2>
-            <p class="m2-onboarding-subtitle">Nossos algoritmos pedagógicos estão estruturando seu cronograma ótimo com base no edital.</p>
+            <h2 class="m2-onboarding-title">Revise e finalize seu planejamento</h2>
+            <p class="m2-onboarding-subtitle">Confira os dados escolhidos. O cronograma será criado somente quando você clicar no botão abaixo.</p>
 
-            <div class="m2-generating-checklist">
-              <div class="m2-gen-item done"><span class="m2-gen-check">✓</span> <span>Analisando o edital de ${escapeHtml(selectedContest?.name || 'seu concurso')}...</span></div>
-              <div class="m2-gen-item done"><span class="m2-gen-check">✓</span> <span>Mapeando incidência de questões e pesos da banca ${escapeHtml(selectedContest?.board || 'Cebraspe')}...</span></div>
-              <div class="m2-gen-item active"><span class="m2-gen-check m2-spin">⚙</span> <span>Distribuindo ${total} horas semanais no ciclo inteligente...</span></div>
-              <div class="m2-gen-item"><span class="m2-gen-check">○</span> <span>Ativando curvas de retenção e revisões periódicas (SM-2)...</span></div>
-              <div class="m2-gen-item"><span class="m2-gen-check">○</span> <span>Configurando sua Memória Águia IA e cadernos...</span></div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; margin:24px auto; max-width:560px; text-align:left;">
+              <div class="m2-card" style="padding:16px;">
+                <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Concurso foco</span>
+                <strong style="color:var(--text-main);">${escapeHtml(selectedContest?.name || 'Não selecionado')}</strong>
+              </div>
+              <div class="m2-card" style="padding:16px;">
+                <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Disponibilidade semanal</span>
+                <strong style="color:var(--text-main);">${total}h por semana</strong>
+              </div>
             </div>
 
-            <button type="button" class="m2-btn m2-btn-primary m2-btn-lg" data-action="generate-study-plan" style="margin-top:24px;">
-              ${icon('check-circle', 16)} Finalizar e Abrir Meu Estudo
-            </button>
+            ${state.planGenerating ? `
+              <div role="status" aria-live="polite" style="display:flex; align-items:center; justify-content:center; gap:10px; color:var(--text-muted); margin:16px 0;">
+                <span class="m2-generating-spinner" style="width:24px; height:24px;"></span>
+                Criando seu cronograma. Aguarde...
+              </div>
+            ` : ''}
+
+            <div class="m2-onboarding-actions" style="justify-content:center;">
+              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="4" ${state.planGenerating ? 'disabled' : ''}>Voltar</button>
+              <button type="button" class="m2-btn m2-btn-primary m2-btn-lg" data-action="generate-study-plan" ${state.planGenerating ? 'disabled aria-disabled="true"' : ''}>
+                ${state.planGenerating ? 'Criando planejamento...' : `${icon('check-circle', 16)} Finalizar e Criar Planejamento`}
+              </button>
+            </div>
           </div>
         ` : ''}
-
         <!-- PASSO 6: Celebração e Pronto! -->
         ${step === 6 ? `
           <div class="m2-card m2-onboarding-card" style="text-align:center; padding:48px 24px;">

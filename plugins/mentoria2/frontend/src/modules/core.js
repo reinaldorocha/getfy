@@ -119,6 +119,7 @@ const state = {
 
   // Estado de Onboarding
   onboardingStep: 1,
+  planGenerating: false,
 
   // Filtros de Questões e Métricas
   questionSubjectFilter: 'all',
