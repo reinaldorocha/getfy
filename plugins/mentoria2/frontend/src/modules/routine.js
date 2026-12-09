@@ -1,5 +1,6 @@
 import { state, icon, escapeHtml, getAnnouncements } from './core.js';
 import { isSafeHtmlUrl } from '../utils/escape-html.js';
+import { mapCycleItemsToFixedDays } from './fixed-cycle.js';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -817,11 +818,10 @@ export function viewFixedSchedule({ fixedDays, activeContest }) {
   if (state.calendarRangeKey) {
     scheduleItems({ calendar: true }).forEach(item => itemsById.set(String(item.id), item));
   }
-  const items = [...itemsById.values()].sort((a, b) =>
+  let items = [...itemsById.values()].sort((a, b) =>
     String(a.planned_date || '9999-12-31').localeCompare(String(b.planned_date || '9999-12-31'))
     || (Number(a.position) || 0) - (Number(b.position) || 0)
   );
-  const allRawItems = items;
   const todayKey = dateKey(new Date());
 
   // Data de início do ciclo (menor planned_date dos itens agendados ou hoje)
@@ -840,6 +840,25 @@ export function viewFixedSchedule({ fixedDays, activeContest }) {
   if (todayHasScheduledItems && (todayKey < dateKey(cycleStartDate) || todayKey > dateKey(cycleEndDate))) {
     cycleStartDate = parseDate(todayKey) || new Date();
   }
+
+  let settings = window.M2Data.preferences?.settings || {};
+  if (typeof settings === 'string') {
+    try { settings = JSON.parse(settings); } catch { settings = {}; }
+  }
+  const studyPlan = settings.study_plan || settings;
+  const availabilityByContest = window.M2Data.availabilityByContest || {};
+  const weeklyHours = availabilityByContest[String(activeContest?.id)]
+    || studyPlan.horas
+    || studyPlan.hours
+    || {};
+  items = mapCycleItemsToFixedDays(items, {
+    startDate: dateKey(cycleStartDate),
+    totalDays,
+    weeklyHours,
+    minutesPerTopic: studyPlan.minutosTopico || studyPlan.minutes_per_topic || 60,
+  });
+  window.M2Data.fixedScheduleItems = items;
+  const allRawItems = items;
 
   const days = [];
   for (let i = 0; i < totalDays; i += 1) {

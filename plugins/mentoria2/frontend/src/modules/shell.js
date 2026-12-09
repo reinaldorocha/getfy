@@ -872,7 +872,12 @@ export   function renderFloatingMiniTimer() {
       `;
     }
     const contests = window.M2Data.contests || [];
-    const calendarItems = state.calendarRangeKey ? (state.calendarItems || []) : (window.M2Data.scheduleItems || []);
+    const activeContest = contests.find(contest => String(contest.id) === String(state.contestId)) || contests[0];
+    const usesFixedDays = activeContest?.allowed_schedule_mode === 'fixed_days'
+      || window.M2Data.student?.allowed_schedule_mode === 'fixed_days';
+    const calendarItems = usesFixedDays && Array.isArray(window.M2Data.fixedScheduleItems)
+      ? window.M2Data.fixedScheduleItems
+      : (state.calendarRangeKey ? (state.calendarItems || []) : (window.M2Data.scheduleItems || []));
     const subjectFor = id => (window.M2Data.subjects || []).find(subject => String(subject.id) === String(id))?.name || 'Estudo dirigido';
     const topicFor = id => (window.M2Data.topics || []).find(topic => String(topic.id) === String(id))?.name || 'Conteúdo do edital';
 

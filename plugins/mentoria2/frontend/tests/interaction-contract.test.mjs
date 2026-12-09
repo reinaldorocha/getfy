@@ -57,6 +57,15 @@ test('verticalized syllabus persists progress for both topics and subtopics', ()
   assert.match(core, /const progressByItem = new Map/);
 });
 
+test('fixed-day planning places undated cycle items into dated study days', () => {
+  const routine = readFileSync(join(root, 'routine.js'), 'utf8');
+  const shell = readFileSync(join(root, 'shell.js'), 'utf8');
+
+  assert.match(routine, /mapCycleItemsToFixedDays\(items,/);
+  assert.match(routine, /import \{ mapCycleItemsToFixedDays \} from '\.\/fixed-cycle\.js';/);
+  assert.match(shell, /fixedScheduleItems/);
+});
+
 test('student entry restores an authorized screen from the URL hash', () => {
   const student = readFileSync(resolve(fileURLToPath(new URL('../src/student.js', import.meta.url))), 'utf8');
   const app = readFileSync(resolve(fileURLToPath(new URL('../src/m2-app.js', import.meta.url))), 'utf8');
