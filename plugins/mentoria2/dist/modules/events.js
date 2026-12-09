@@ -13,29 +13,29 @@ import {
   hydrateDataFromPayload,
   getAnnouncements,
   saveAnnouncements
-} from './core.js?v=f5346e7badc6';
-import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=f5346e7badc6';
-import { getFilteredStudyQuestions } from './study.js?v=f5346e7badc6';
-import { renderAudienceSelector } from './shell.js?v=f5346e7badc6';
-import { exportDiagrammedPdf } from './curriculum.js?v=f5346e7badc6';
-import { handleNavigationEvent } from './controllers/navigation-controller.js?v=f5346e7badc6';
-import { handleRadarAction } from './controllers/radar-controller.js?v=f5346e7badc6';
-import { handlePlanningAction } from './controllers/planning-controller.js?v=f5346e7badc6';
-import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=f5346e7badc6';
-import { handlePracticeAction } from './controllers/practice-controller.js?v=f5346e7badc6';
-import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=f5346e7badc6';
-import { handleResourcesAction } from './controllers/resources-controller.js?v=f5346e7badc6';
-import { handleAssessmentAction } from './controllers/assessment-controller.js?v=f5346e7badc6';
-import { handleEssayAction } from './controllers/essay-controller.js?v=f5346e7badc6';
-import { handleAiAction } from './controllers/ai-controller.js?v=f5346e7badc6';
+} from './core.js?v=d39eb1ce1656';
+import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=d39eb1ce1656';
+import { getFilteredStudyQuestions } from './study.js?v=d39eb1ce1656';
+import { renderAudienceSelector } from './shell.js?v=d39eb1ce1656';
+import { exportDiagrammedPdf } from './curriculum.js?v=d39eb1ce1656';
+import { handleNavigationEvent } from './controllers/navigation-controller.js?v=d39eb1ce1656';
+import { handleRadarAction } from './controllers/radar-controller.js?v=d39eb1ce1656';
+import { handlePlanningAction } from './controllers/planning-controller.js?v=d39eb1ce1656';
+import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=d39eb1ce1656';
+import { handlePracticeAction } from './controllers/practice-controller.js?v=d39eb1ce1656';
+import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=d39eb1ce1656';
+import { handleResourcesAction } from './controllers/resources-controller.js?v=d39eb1ce1656';
+import { handleAssessmentAction } from './controllers/assessment-controller.js?v=d39eb1ce1656';
+import { handleEssayAction } from './controllers/essay-controller.js?v=d39eb1ce1656';
+import { handleAiAction } from './controllers/ai-controller.js?v=d39eb1ce1656';
 import {
   handleMentorAction,
   handleMentorChange,
   handleMentorInput,
   updateAudienceDOM
-} from './controllers/mentor-controller.js?v=f5346e7badc6';
-import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=f5346e7badc6';
-import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=f5346e7badc6';
+} from './controllers/mentor-controller.js?v=d39eb1ce1656';
+import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=d39eb1ce1656';
+import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=d39eb1ce1656';
 
 function planningBase() {
   const tenantId = state.tenantId || 1;
@@ -75,6 +75,19 @@ function calendarKey(date) {
 }
 
 function calendarRange() {
+  const contestId = state.contestId || window.M2Data.contests?.[0]?.id || '';
+  const activeContest = (window.M2Data.contests || []).find(contest => String(contest.id) === String(contestId));
+  const fixedSchedule = activeContest?.allowed_schedule_mode === 'fixed_days'
+    || window.M2Data.student?.allowed_schedule_mode === 'fixed_days';
+  if (fixedSchedule) {
+    const fixedDays = Math.max(1, Number(activeContest?.fixed_days_duration || window.M2Data.student?.fixed_days_duration || 60));
+    const today = new Date();
+    return {
+      start: calendarKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - fixedDays)),
+      end: calendarKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + fixedDays)),
+    };
+  }
+
   const cursor = new Date(`${state.calendarCursor || calendarKey(new Date())}T12:00:00`);
   const isWeek = state.planningView === 'week';
   const start = isWeek ? new Date(cursor) : new Date(cursor.getFullYear(), cursor.getMonth(), 1);

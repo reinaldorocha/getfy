@@ -75,6 +75,19 @@ function calendarKey(date) {
 }
 
 function calendarRange() {
+  const contestId = state.contestId || window.M2Data.contests?.[0]?.id || '';
+  const activeContest = (window.M2Data.contests || []).find(contest => String(contest.id) === String(contestId));
+  const fixedSchedule = activeContest?.allowed_schedule_mode === 'fixed_days'
+    || window.M2Data.student?.allowed_schedule_mode === 'fixed_days';
+  if (fixedSchedule) {
+    const fixedDays = Math.max(1, Number(activeContest?.fixed_days_duration || window.M2Data.student?.fixed_days_duration || 60));
+    const today = new Date();
+    return {
+      start: calendarKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - fixedDays)),
+      end: calendarKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + fixedDays)),
+    };
+  }
+
   const cursor = new Date(`${state.calendarCursor || calendarKey(new Date())}T12:00:00`);
   const isWeek = state.planningView === 'week';
   const start = isWeek ? new Date(cursor) : new Date(cursor.getFullYear(), cursor.getMonth(), 1);

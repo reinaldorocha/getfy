@@ -10,4 +10,4 @@ export {
   buildQuery,
   sanitizeErrorMessage,
   unwrap
-} from '../modules/api/client.js?v=f5346e7badc6';
+} from '../modules/api/client.js?v=d39eb1ce1656';

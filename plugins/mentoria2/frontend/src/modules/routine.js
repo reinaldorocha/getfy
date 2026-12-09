@@ -812,8 +812,8 @@ export function renderFixedStudyCard(item, dayKey) {
 }
 
 export function viewFixedSchedule({ fixedDays, activeContest }) {
-  const items = scheduleItems({ calendar: false });
-  const allRawItems = window.M2Data.scheduleItems || [];
+  const items = scheduleItems({ calendar: Boolean(state.calendarRangeKey) });
+  const allRawItems = state.calendarRangeKey ? state.calendarItems : (window.M2Data.scheduleItems || []);
   const todayKey = dateKey(new Date());
 
   // Data de início do ciclo (menor planned_date dos itens agendados ou hoje)

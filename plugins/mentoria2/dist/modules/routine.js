@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=f5346e7badc6';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=f5346e7badc6';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=d39eb1ce1656';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=d39eb1ce1656';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -812,8 +812,8 @@ export function renderFixedStudyCard(item, dayKey) {
 }
 
 export function viewFixedSchedule({ fixedDays, activeContest }) {
-  const items = scheduleItems({ calendar: false });
-  const allRawItems = window.M2Data.scheduleItems || [];
+  const items = scheduleItems({ calendar: Boolean(state.calendarRangeKey) });
+  const allRawItems = state.calendarRangeKey ? state.calendarItems : (window.M2Data.scheduleItems || []);
   const todayKey = dateKey(new Date());
 
   // Data de início do ciclo (menor planned_date dos itens agendados ou hoje)
