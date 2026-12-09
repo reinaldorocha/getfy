@@ -824,48 +824,40 @@ export function handleMentorAction({
     }
 
     let targetId = null;
-    let targetLabel = 'Todos os Alunos';
 
     if (targetType === 'contest') {
       const contestSelect = document.getElementById('m2-input-ann-contest-id');
       targetId = contestSelect ? contestSelect.value : null;
-      const contestObj = (window.M2Data.contests || []).find(c => String(c.id) === String(targetId));
-      targetLabel = contestObj?.name || 'Edital Foco';
     } else if (targetType === 'student') {
       const studentSelect = document.getElementById('m2-input-ann-student-id');
       targetId = studentSelect ? studentSelect.value : null;
-      const studentObj = (window.M2Data.mentorStudents || window.M2Data.students || []).find(s => String(s.id) === String(targetId));
-      targetLabel = studentObj?.name || 'Aluno Específico';
     }
 
-    const list = typeof getAnnouncements === 'function' ? getAnnouncements() : [];
-    const newAnn = {
-      id: 'ann_' + Date.now(),
-      title,
-      content,
-      target_type: targetType,
-      target_id: targetId,
-      target_label: targetLabel,
-      priority,
-      mentor_name: window.M2Data?.mentor?.name || 'Coordenação Pedagógica',
-      created_at: new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date())
-    };
-
-    list.unshift(newAnn);
-    if (typeof saveAnnouncements === 'function') saveAnnouncements(list);
-    state.modal = null;
-    render();
-    showToast(`Aviso "${title}" publicado com sucesso!`, 'success');
+    api('/mentoria2/announcements', {
+      method: 'POST',
+      body: JSON.stringify({ title, content, target_type: targetType, target_id: targetId, priority })
+    }).then(({ announcement }) => {
+      const list = typeof getAnnouncements === 'function' ? getAnnouncements() : [];
+      list.unshift(announcement);
+      if (typeof saveAnnouncements === 'function') saveAnnouncements(list);
+      state.modal = null;
+      render();
+      showToast(`Aviso "${title}" publicado com sucesso!`, 'success');
+    }).catch(error => showToast(error.message || 'Nao foi possivel publicar o aviso.', 'error'));
     return true;
   }
 
   if (action === 'delete-mentor-announcement') {
     const annId = actionBtn.dataset.id;
     if (!annId) return true;
-    const list = (typeof getAnnouncements === 'function' ? getAnnouncements() : []).filter(a => String(a.id) !== String(annId));
-    if (typeof saveAnnouncements === 'function') saveAnnouncements(list);
-    render();
-    showToast('Aviso excluído com sucesso.');
+    api(`/mentoria2/announcements/${encodeURIComponent(annId)}`, { method: 'DELETE' })
+      .then(() => {
+        const list = (typeof getAnnouncements === 'function' ? getAnnouncements() : []).filter(a => String(a.id) !== String(annId));
+        if (typeof saveAnnouncements === 'function') saveAnnouncements(list);
+        render();
+        showToast('Aviso excluido com sucesso.');
+      })
+      .catch(error => showToast(error.message || 'Nao foi possivel excluir o aviso.', 'error'));
     return true;
   }
 

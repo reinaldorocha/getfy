@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=8dc8af038049';
-import { M2Data } from '../m2-data.js?v=8dc8af038049';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=8dc8af038049';
-import { createMentoriaContext } from '../app/context.js?v=8dc8af038049';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=8dc8af038049';
+import { icon as renderIconSvg } from '../m2-icons.js?v=fd9c16675005';
+import { M2Data } from '../m2-data.js?v=fd9c16675005';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=fd9c16675005';
+import { createMentoriaContext } from '../app/context.js?v=fd9c16675005';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=fd9c16675005';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;
@@ -261,7 +261,7 @@ function hydrateDataFromPayload(payload) {
       fixed_days_duration: c.fixed_days_duration ? Number(c.fixed_days_duration) : null,
       fixedPlanItems: Array.isArray(c.fixed_plan_items) ? c.fixed_plan_items : (() => { try { const parsed = JSON.parse(c.fixed_plan_items || '[]'); return Array.isArray(parsed) ? parsed : []; } catch { return []; } })()
     }));
-    state.contestId = payload.active_contest_id || payload.contests[0]?.id;
+    state.contestId = payload.active_contest_id || null;
   } else {
     window.M2Data.contests = [];
   }
@@ -270,6 +270,7 @@ function hydrateDataFromPayload(payload) {
   }
   window.M2Data.edicts = Array.isArray(payload.edicts) ? payload.edicts : [];
   window.M2Data.topics = Array.isArray(payload.topics) ? payload.topics : [];
+  window.M2Data.announcements = Array.isArray(payload.announcements) ? payload.announcements : [];
 
   // Produtos do checkout: apenas os marcados explicitamente pelo mentor
   // concedem matrícula na Mentoria 2.0.
@@ -453,6 +454,15 @@ function hydrateDataFromPayload(payload) {
       userSettings = payload.preferences.settings;
     }
     window.M2Data.preferences.settings = userSettings;
+  }
+  window.M2Data.preferences = window.M2Data.preferences || { settings: {} };
+  const onboardingSettings = window.M2Data.preferences.settings || {};
+  const availability = onboardingSettings.availability || {};
+  const availabilityHours = availability.hours && typeof availability.hours === 'object'
+    ? Object.values(availability.hours).reduce((total, hours) => total + (Number(hours) || 0), 0)
+    : Number(availability.weekly_hours || 0);
+  if (window.M2Data.student) {
+    window.M2Data.student.weekHoursGoal = Number(onboardingSettings.week_hours_goal ?? availabilityHours ?? 0);
   }
   // The server remains the authority for access. This copy only controls
   // whether a product capability is presented as an available option.
@@ -863,6 +873,10 @@ function hydrateDataFromPayload(payload) {
   // 11. Métricas e Resumo
   const m = payload.metrics || payload.summary || payload.metrics_summary;
   if (m) {
+    window.M2Data.student.weekHours = Number(m.study_hours_7d || 0);
+    window.M2Data.student.questionsResolved = Number(m.answers ?? m.questions_solved_total ?? 0);
+    window.M2Data.student.questionsAccuracy = Number(m.accuracy ?? m.accuracy_total ?? 0);
+    window.M2Data.student.accuracy = window.M2Data.student.questionsAccuracy;
     if (m.total_questions_solved !== undefined) window.M2Data.student.questionsResolved = m.total_questions_solved;
     if (m.total_hours_studied !== undefined) window.M2Data.student.hoursStudied = m.total_hours_studied;
     if (m.accuracy_rate !== undefined) {
@@ -1198,68 +1212,11 @@ function getSubjectTheme(subjectName = '') {
 }
 
 export function getAnnouncements() {
-  if (!Array.isArray(window.M2Data?.announcements)) {
-    try {
-      const stored = localStorage.getItem('m2_announcements');
-      if (stored) {
-        window.M2Data.announcements = JSON.parse(stored);
-      }
-    } catch (e) {
-      // fallback
-    }
-  }
-  if (!Array.isArray(window.M2Data?.announcements) || window.M2Data.announcements.length === 0) {
-    const contests = window.M2Data?.contests || [];
-    const contest = contests[0] || { id: '1', name: 'Polícia Federal - Agente' };
-    const student = window.M2Data?.student || { id: 1, name: 'Aluno' };
-    const mentor = window.M2Data?.mentor || { name: 'Coordenação Pedagógica' };
-
-    window.M2Data.announcements = [
-      {
-        id: 'ann-1',
-        title: '🎯 Simulado Geral neste Sábado com Correção Comentada',
-        content: 'O simulado oficial com correção estilo Cebraspe ficará disponível no sistema a partir das 08:00h da manhã. O tempo de prova é regressivo e aplicará a pontuação líquida. Prepare seu ambiente!',
-        target_type: 'all',
-        target_id: null,
-        target_label: 'Todos os Alunos',
-        priority: 'urgent',
-        mentor_name: mentor.name || 'Coordenação Pedagógica',
-        created_at: 'Hoje às 08:30'
-      },
-      {
-        id: 'ann-2',
-        title: '📜 Edital Verticalizado Atualizado: Lei 14.133 e Súmulas STF',
-        content: 'Adicionamos novas ramificações e pontos quentes de Direito Administrativo e Constitucional. Os novos tópicos já foram sincronizados com seu Edital Verticalizado.',
-        target_type: 'contest',
-        target_id: String(contest.id),
-        target_label: contest.name,
-        priority: 'important',
-        mentor_name: mentor.name || 'Coordenação Pedagógica',
-        created_at: 'Ontem às 15:40'
-      },
-      {
-        id: 'ann-3',
-        title: '💡 Feedback Individual: Ajuste na Estratégia de Revisões',
-        content: 'Analisei sua curva de retenção nos últimos 14 dias e recomendo priorizar a resolução de questões comentadas nas disciplinas com aproveitamento abaixo de 70%. Conte comigo na mentoria!',
-        target_type: 'student',
-        target_id: String(student.id || 1),
-        target_label: 'Exclusivo para Você',
-        priority: 'normal',
-        mentor_name: mentor.name || 'Coordenação Pedagógica',
-        created_at: 'Há 2 dias'
-      }
-    ];
-  }
-  return window.M2Data.announcements;
+  return Array.isArray(window.M2Data?.announcements) ? window.M2Data.announcements : [];
 }
 
 export function saveAnnouncements(list) {
-  window.M2Data.announcements = list;
-  try {
-    localStorage.setItem('m2_announcements', JSON.stringify(list));
-  } catch (e) {
-    // ignore
-  }
+  window.M2Data.announcements = Array.isArray(list) ? list : [];
 }
 
 export {

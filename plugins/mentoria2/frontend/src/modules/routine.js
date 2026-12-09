@@ -67,7 +67,7 @@ function planDraft() {
   const levels = {}; const selected = {};
   (window.M2Data.subjects || []).forEach(subject => { levels[subject.id] = 'intermediario'; selected[subject.id] = true; });
   const canUseSmartCycle = (window.M2Data.capabilities || []).includes('cronograma_inteligente');
-  state.planDraft = { contestId: state.contestId || window.M2Data.contests?.[0]?.id || '', mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours: { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }, minutes: 60, maxTopics: 0, repetitions: 1, goal: 80, levels, selected };
+  state.planDraft = { contestId: state.contestId || '', mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours: { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }, minutes: 60, maxTopics: 0, repetitions: 1, goal: 80, levels, selected };
   return state.planDraft;
 }
 
@@ -426,37 +426,27 @@ export function viewToday() {
   const bannerMarkup = bannerUrl ? `<section class="m2-student-home-banner" aria-label="Capa da mentoria"><img src="${escapeHtml(bannerUrl)}" alt="Capa da mentoria"></section>` : '';
 
   // 1. Métricas
-  const weekHours = Number(student.weekHours || 12.5);
-  const weekGoal = Number(student.weekHoursGoal || 20);
-  const weekPct = Math.min(100, Math.round((weekHours / (weekGoal || 1)) * 100));
+  const weekHours = Number(student.weekHours ?? 0);
+  const weekGoal = Number(student.weekHoursGoal ?? 0);
+  const weekPct = weekGoal > 0 ? Math.min(100, Math.round((weekHours / weekGoal) * 100)) : 0;
 
-  const topics = window.M2Data.topics || [];
-  const totalTopics = topics.length > 0 ? topics.length : 142;
-  const completedTopics = topics.filter(t => t.completed || t.status === 'concluido' || t.teoria).length || 46;
-  const editalPct = Math.min(100, Math.round((completedTopics / totalTopics) * 100));
+  const topics = (window.M2Data.syllabus || []).flatMap(subject => subject.topics || []);
+  const totalTopics = topics.length;
+  const completedTopics = topics.filter(topic => topic.status === 'completed').length;
+  const editalPct = totalTopics > 0 ? Math.min(100, Math.round((completedTopics / totalTopics) * 100)) : 0;
+  const questionsAccuracy = Number(student.questionsAccuracy ?? student.accuracy ?? 0);
+  const questionsResolved = Number(student.questionsResolved ?? 0);
 
-  const questionsList = window.M2Data.questions || [];
-  const answeredList = questionsList.filter(q => q.userStatus === 'correct' || q.userStatus === 'wrong');
-  const correctList = questionsList.filter(q => q.userStatus === 'correct');
-  const questionsAccuracy = answeredList.length > 0 ? Math.round((correctList.length / answeredList.length) * 100) : (student.questionsAccuracy || student.accuracy || 78);
-  const questionsResolved = answeredList.length > 0 ? answeredList.length : (student.questionsResolved || 158);
-
-  const streakDays = student.streakDays || 7;
+  const streakDays = Number(student.streakDays ?? 0);
 
   // 2. Concurso Foco
   const contests = window.M2Data.contests || [];
-  const activeContestId = String(state.contestId || student.activeContestId || contests[0]?.id || '');
-  const activeContest = contests.find(c => String(c.id) === activeContestId) || contests[0] || { name: 'Concurso Foco' };
+  const activeContestId = String(state.contestId || student.activeContestId || '');
+  const activeContest = contests.find(c => String(c.id) === activeContestId) || { name: 'Concurso não selecionado' };
 
   // 3. Avisos da Mentoria (Filtragem por todos / edital / aluno)
   const allAnnouncements = getAnnouncements();
-  const currentStudentId = String(student.id || '');
-  const studentAnnouncements = allAnnouncements.filter(item => {
-    if (item.target_type === 'all') return true;
-    if (item.target_type === 'contest' && String(item.target_id) === activeContestId) return true;
-    if (item.target_type === 'student' && (!currentStudentId || String(item.target_id) === currentStudentId)) return true;
-    return false;
-  });
+  const studentAnnouncements = allAnnouncements;
 
   return `
     <div class="m2-content">
@@ -496,13 +486,13 @@ export function viewToday() {
               ${icon('clock', 18)}
             </div>
           </div>
-          <div class="m2-today-stat-val">${weekHours}h <small>/ ${weekGoal}h</small></div>
+          <div class="m2-today-stat-val">${weekHours}h <small>/ ${weekGoal > 0 ? `${weekGoal}h` : '—'}</small></div>
           <div class="m2-today-stat-progress-bar">
             <div class="m2-today-stat-progress-fill" style="width:${weekPct}%; background:#3b82f6;"></div>
           </div>
           <div class="m2-today-stat-hint">
-            <span>${weekPct}% da meta semanal</span>
-            <span>Meta: ${weekGoal}h/sem</span>
+            <span>${weekGoal > 0 ? `${weekPct}% da meta semanal` : 'Meta semanal não definida'}</span>
+            <span>${weekGoal > 0 ? `Meta: ${weekGoal}h/sem` : ''}</span>
           </div>
         </div>
 

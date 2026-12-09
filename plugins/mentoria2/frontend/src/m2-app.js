@@ -336,6 +336,16 @@ export function initMentoria2App(options = {}) {
   if (options.payload) {
     hydrateDataFromPayload(options.payload);
   }
+  if (
+    context.mode === 'student'
+    && !hashScreen
+    && !options.screen
+    && options.payload
+    && options.payload.preferences?.tour_completed !== true
+    && options.payload.preferences?.tour_completed !== 1
+  ) {
+    state.screen = 'onboarding';
+  }
   applyTheme();
   setupEvents();
 

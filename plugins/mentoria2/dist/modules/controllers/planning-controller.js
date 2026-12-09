@@ -131,8 +131,10 @@ export function handlePlanningAction({
     const weeklyHours = Object.values(draft.hours).reduce((sum, value) => sum + (Number(value) || 0), 0);
     if (weeklyHours <= 0) { showToast('Informe pelo menos uma hora disponivel na semana.', 'error'); return true; }
     showToast('Calculando seu plano de estudos...', 'info');
-    api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ tour_completed: true, availability: { hours: draft.hours, weekly_hours: weeklyHours }, settings: { study_plan: configuration } }) })
+    api(`${planningBase()}/active-contest`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId }) })
+      .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ availability: { hours: draft.hours, weekly_hours: weeklyHours }, settings: { study_plan: configuration } }) }))
       .then(() => api(`${planningBase()}/schedules/generate`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId, mode: draft.mode, configuration }) }))
+      .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ tour_completed: true }) }))
       .then(() => api(`${planningBase()}/data?contest_id=${encodeURIComponent(draft.contestId)}`))
       .then(payload => {
         hydrateDataFromPayload(payload);

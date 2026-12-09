@@ -22,6 +22,7 @@ use Plugins\Mentoria2\Services\ReviewScheduleService;
 use Plugins\Mentoria2\Services\ScheduleEngineService;
 use Plugins\Mentoria2\Services\GamificationService;
 use Plugins\Mentoria2\Services\NotificationService;
+use Plugins\Mentoria2\Services\MentorAnnouncementService;
 
 class StudentController extends Controller
 {
@@ -36,6 +37,7 @@ class StudentController extends Controller
         private readonly NotificationService $notifications,
         private readonly StudentHomeBannerService $banners,
         private readonly EdictProgressService $edictProgress,
+        private readonly MentorAnnouncementService $announcements,
     ) {}
 
     public function index(Request $request, int $tenant): Response|RedirectResponse
@@ -429,7 +431,7 @@ class StudentController extends Controller
         } elseif ($prefActiveContestId && $contests->contains('id', $prefActiveContestId)) {
             $activeContestId = $prefActiveContestId;
         } else {
-            $activeContestId = $contests->firstWhere('group', 'foco')?->id ?? $contests->first()?->id;
+            $activeContestId = $contests->firstWhere('group', 'foco')?->id;
         }
 
         if ($activeContestId) {
@@ -481,7 +483,7 @@ class StudentController extends Controller
                 ->all()
             : [];
 
-        $subjectEdictIds = !empty($activeContestEdictIds) ? $activeContestEdictIds : $edictIds;
+        $subjectEdictIds = $activeContestId ? $activeContestEdictIds : $directEdictIds;
 
         $edicts = DB::table('mentoria2_edicts as e')
             ->join('mentoria2_contests as c', 'c.id', '=', 'e.contest_id')
@@ -628,7 +630,6 @@ class StudentController extends Controller
                 ->where('is_active', true)
                 ->where('content_status', 'publicado')
                 ->orderBy('subject')->orderBy('topic')->latest('created_at')
-                ->limit(100)
                 ->get();
 
         $lastAnswers = DB::table('mentoria2_question_answers')
@@ -808,6 +809,7 @@ class StudentController extends Controller
 
         return [
             'tenant_id' => $tenantId,
+            'announcements' => $this->announcements->forStudent($tenantId, $studentId),
             'mentor' => [
                 'id' => $mentorUser?->id ?: 1,
                 'name' => $mentorUser?->name ?: 'Mentor Titular',

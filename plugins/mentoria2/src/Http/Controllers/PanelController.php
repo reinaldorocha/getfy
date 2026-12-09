@@ -16,6 +16,7 @@ use Plugins\Mentoria2\Services\AuditService;
 use Plugins\Mentoria2\Services\ContentAudienceService;
 use Plugins\Mentoria2\Services\Mentoria2SeederService;
 use Plugins\Mentoria2\Services\MetricsService;
+use Plugins\Mentoria2\Services\MentorAnnouncementService;
 use Plugins\Mentoria2\Services\StudentHomeBannerService;
 
 class PanelController extends Controller
@@ -26,6 +27,7 @@ class PanelController extends Controller
         private readonly AuditService $audit,
         private readonly ContentAudienceService $audience,
         private readonly StudentHomeBannerService $banners,
+        private readonly MentorAnnouncementService $announcements,
     ) {}
 
     public function index(Request $request): Response
@@ -624,6 +626,7 @@ class PanelController extends Controller
 
         return [
             'tenant_id' => $tenantId,
+            'announcements' => $this->announcements->forMentor($tenantId),
             'mentor' => [
                 'id' => $mentorUser?->id ?: 1,
                 'name' => $mentorUser?->name ?: 'Mentor Titular',

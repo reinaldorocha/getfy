@@ -17,6 +17,7 @@ use Plugins\Mentoria2\Http\Controllers\SpreadsheetImportController;
 use Plugins\Mentoria2\Http\Controllers\FlashcardController;
 use Plugins\Mentoria2\Http\Controllers\GoalController;
 use Plugins\Mentoria2\Http\Controllers\MaterialController;
+use Plugins\Mentoria2\Http\Controllers\MentorAnnouncementController;
 use Plugins\Mentoria2\Http\Controllers\MentoriaSettingsController;
 use Plugins\Mentoria2\Http\Controllers\MetricsController;
 use Plugins\Mentoria2\Http\Controllers\MockCatalogController;
@@ -28,6 +29,8 @@ use Plugins\Mentoria2\Http\Middleware\MentorWorkspaceContext;
 
 Route::get('/', [PanelController::class, 'index'])->name('mentoria2.index');
 Route::get('/data', [PanelController::class, 'data'])->name('mentoria2.data');
+Route::post('/announcements', [MentorAnnouncementController::class, 'store'])->name('mentoria2.announcements.store');
+Route::delete('/announcements/{announcement}', [MentorAnnouncementController::class, 'destroy'])->name('mentoria2.announcements.destroy');
 Route::get('/students', [PanelController::class, 'students'])->name('mentoria2.students.index');
 Route::get('/students/{student}', [PanelController::class, 'student'])->whereNumber('student')->name('mentoria2.students.show');
 Route::get('/students/{student}/preview', [StudentController::class, 'preview'])->whereNumber('student')->name('mentoria2.students.preview');
