@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=082c9a9c1561';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=809739b48c38';
 
 export function renderTopbar() {
     const unread = Number(window.M2Data?.notifications?.unread_count || 0);
@@ -2082,6 +2082,7 @@ export   function renderFloatingMiniTimer() {
     if (state.modal === 'product-config') {
       const p = state.configuringProduct || {};
       const contests = window.M2Data.contests || [];
+      const cohorts = window.M2Data.cohorts || [];
       const st = p.settings || {};
       const caps = p.capabilities || [];
       const isQuestionsOnly = caps.includes('questoes') && !caps.includes('edital') && !caps.includes('cronograma');
@@ -2091,6 +2092,7 @@ export   function renderFloatingMiniTimer() {
       const aiEnabled = st.ai_enabled !== false;
       const aiScheduleEnabled = Boolean(st.ai_schedule_enabled);
       const linkedContestIds = Array.isArray(st.contest_ids) ? st.contest_ids.map(String) : [];
+      const linkedCohortId = st.cohort_id ? String(st.cohort_id) : '';
 
       return `
         <div class="m2-modal-overlay" data-action="close-modal-backdrop">
@@ -2216,6 +2218,15 @@ export   function renderFloatingMiniTimer() {
                 <div style="margin-top:8px; font-size:11px; color:var(--accent-teal); display:flex; align-items:center; gap:4px;">
                   ${icon('info', 13)} Todas as questões marcadas para este Produto na tela de Questões também são entregues automaticamente.
                 </div>
+              </div>
+
+              <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:14px;">
+                <strong style="font-size:13px; color:var(--text-main); display:block; margin-bottom:6px;">Turma para organização</strong>
+                <span style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:10px;">Vincula este produto a uma turma apenas para organização. O vínculo não altera acesso, matrícula ou comportamento da mentoria.</span>
+                <select id="m2-prod-cohort" class="m2-input" style="width:100%;">
+                  <option value="">Sem turma</option>
+                  ${cohorts.map(co => `<option value="${escapeHtml(co.id)}" ${linkedCohortId === String(co.id) ? 'selected' : ''}>${escapeHtml(co.name)}</option>`).join('')}
+                </select>
               </div>
 
               <!-- 3. Bônus de 7 Dias Escalável -->

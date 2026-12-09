@@ -173,7 +173,7 @@ export function viewEntry() {
 export function viewOnboarding() {
   const draft = planDraft();
   const step = state.onboardingStep || 1;
-  const contests = window.M2Data.contests || [];
+  const contests = window.M2Data.onboardingContests || (window.M2Data.contests || []).filter(c => c.onboardingVisible !== false);
   const student = window.M2Data.student || {};
   const studentFirstName = (student.name || 'Estudante').split(' ')[0];
   const preferredName = state.onboardingName || studentFirstName;

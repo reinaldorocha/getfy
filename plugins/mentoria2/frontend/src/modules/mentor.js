@@ -376,6 +376,7 @@ export function viewMentorStudents() {
   // M03: Perfil do Aluno
 export function viewMentorStudentProfile() {
     const st = window.M2Data.student || {};
+    const planContest = (window.M2Data.contests || []).find(item => String(item.id) === String(state.contestId)) || window.M2Data.contests?.[0];
     return `
       <div class="m2-content">
         <div class="m2-page-header">
@@ -417,25 +418,25 @@ export function viewMentorStudentProfile() {
           <div class="m2-card-header">
             <div>
               <h2 class="m2-card-title">${icon('calendar', 18, 'text-teal')} Modalidade de Cronograma Liberada</h2>
-              <span style="font-size:12px; color:var(--text-muted);">Defina o modelo de estudos que este aluno pode utilizar na plataforma.</span>
+              <span style="font-size:12px; color:var(--text-muted);">Esta configuração vale para todos os alunos vinculados ao concurso selecionado.</span>
             </div>
           </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;">
             <div>
               <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Tipo de Cronograma Autorizado:</label>
               <select id="m2-student-schedule-mode" class="m2-field-input" style="width:100%; padding:8px 10px; font-size:12px;" data-action="change-student-plan-mode">
-                <option value="calendar" ${(!st.allowed_schedule_mode || st.allowed_schedule_mode === 'calendar') ? 'selected' : ''}>📅 Calendário Semanal / Até a Prova (Padrão)</option>
-                <option value="fixed_days" ${st.allowed_schedule_mode === 'fixed_days' ? 'selected' : ''}>⏱️ Dias Corridos (Ciclo Fixo)</option>
+                <option value="calendar" ${(!planContest?.allowed_schedule_mode || planContest.allowed_schedule_mode === 'calendar') ? 'selected' : ''}>📅 Calendário Semanal / Até a Prova (Padrão)</option>
+                <option value="fixed_days" ${planContest?.allowed_schedule_mode === 'fixed_days' ? 'selected' : ''}>⏱️ Dias Corridos (Ciclo Fixo)</option>
               </select>
             </div>
-            <div id="m2-student-fixed-duration-wrap" style="display:${st.allowed_schedule_mode === 'fixed_days' ? 'block' : 'none'};">
+            <div id="m2-student-fixed-duration-wrap" style="display:${planContest?.allowed_schedule_mode === 'fixed_days' ? 'block' : 'none'};">
               <label style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">Duração do Ciclo (Dias Corridos):</label>
-              <input type="number" id="m2-student-fixed-duration" class="m2-field-input" min="1" max="365" placeholder="Ex: 30, 45, 60..." value="${st.fixed_days_duration || 60}" style="width:100%; padding:8px 10px; font-size:12px;">
+              <input type="number" id="m2-student-fixed-duration" class="m2-field-input" min="1" max="365" placeholder="Ex: 30, 45, 60..." value="${planContest?.fixed_days_duration || 60}" style="width:100%; padding:8px 10px; font-size:12px;">
             </div>
           </div>
           <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-            <button type="button" class="m2-btn m2-btn-primary m2-btn-sm" data-action="save-student-plan-settings" data-student-id="${st.id}">
-              ${icon('check', 14)} Salvar Modalidade de Plano
+            <button type="button" class="m2-btn m2-btn-primary m2-btn-sm" data-action="save-contest-planning-settings" data-id="${escapeHtml(state.contestId || planContest?.id || '')}">
+              ${icon('check', 14)} Salvar Modalidade do Concurso
             </button>
           </div>
         </div>
@@ -511,7 +512,7 @@ export function viewMentorCohorts() {
                 <div class="m2-card-header">
                   <div>
                     <h2 style="font-size:18px; font-weight:700;">${co.name}</h2>
-                    <span style="font-size:12px; color:var(--text-muted);">${co.contest || ''} · Responsável: ${co.mentorName || 'Não informado'}</span>
+                    <span style="font-size:12px; color:var(--text-muted);">${co.contest || 'Sem vínculo com concurso'} · Responsável: ${co.mentorName || 'Não informado'}</span>
                   </div>
                   <span class="m2-pill ${co.status === 'Ativa' ? 'm2-pill-teal' : 'm2-pill-gray'}">${co.status || 'Não informado'}</span>
                 </div>
@@ -537,7 +538,7 @@ export function viewMentorCohorts() {
   // M06: Detalhe da Turma
 export function viewMentorCohortDetail() {
     const cohorts = window.M2Data.cohorts || [];
-    const co = cohorts.find(item => String(item.id) === String(state.activeCohortId)) || cohorts[0];
+    const co = cohorts.find(item => String(item.id) === String(state.activeCohortId));
     if (!co) {
       return `
         <div class="m2-content">
@@ -563,7 +564,7 @@ export function viewMentorCohortDetail() {
       `;
     }
 
-    const students = window.M2Data.mentorStudents || [];
+    const students = Array.isArray(state.cohortMembers) ? state.cohortMembers : [];
 
     return `
       <div class="m2-content">
@@ -571,7 +572,7 @@ export function viewMentorCohortDetail() {
           <div class="m2-page-title-group">
             <span class="m2-eyebrow">Turma Específica</span>
             <h1 class="m2-page-title">${escapeHtml(co.name)}</h1>
-            <p class="m2-page-subtitle">${co.studentsCount || students.length} alunos matriculados · Concurso ativo: ${escapeHtml(co.contest || 'Geral')}</p>
+            <p class="m2-page-subtitle">${Number(co.studentsCount || 0)} alunos matriculados · ${escapeHtml(co.contest || 'Sem vínculo com concurso')}</p>
           </div>
           <div style="display:flex; gap:8px;">
             <button type="button" class="m2-btn m2-btn-primary" data-action="add-cohort-member" data-cohort-id="${co.id}">
@@ -584,7 +585,9 @@ export function viewMentorCohortDetail() {
         <div class="m2-card">
           <h2 class="m2-card-title">${icon('users', 18)} Alunos Matriculados na Turma</h2>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
-            ${students.length === 0 ? `
+            ${!Array.isArray(state.cohortMembers) ? `
+              <div style="text-align:center; padding:24px; color:var(--text-muted);"><p>Carregando os alunos desta turma...</p></div>
+            ` : students.length === 0 ? `
               <div style="text-align:center; padding:24px; color:var(--text-muted);">
                 <p>Nenhum aluno matriculado nesta turma ainda. Clique em "Adicionar Aluno à Turma".</p>
               </div>
@@ -761,6 +764,37 @@ export function viewMentorContestDetail() {
             </button>
             <button type="button" class="m2-btn m2-btn-secondary m2-btn-sm" data-action="open-spreadsheet-import-modal">
               ${icon('file-spreadsheet', 14)} Importar/Atualizar por Planilha
+            </button>
+          </div>
+        </div>
+
+        <div class="m2-contest-setting-card" style="margin-bottom:16px;">
+          <div class="m2-contest-setting-heading">
+            <div class="m2-contest-setting-icon">${icon('settings', 20)}</div>
+            <div>
+              <span class="m2-contest-setting-kicker">CONFIGURAÇÃO DO CONCURSO</span>
+              <h2>Onboarding e modalidade do cronograma</h2>
+            </div>
+          </div>
+          <p class="m2-contest-setting-description">Essas opções valem para todos os alunos deste concurso. Concursos ocultos continuam disponíveis para alunos já vinculados, mas não aparecem como opção no onboarding.</p>
+          <div style="display:flex; gap:14px; align-items:end; flex-wrap:wrap; margin-top:12px;">
+            <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-main); min-height:36px;">
+              <input type="checkbox" id="m2-contest-onboarding-visible" ${c.onboardingVisible === false ? '' : 'checked'}>
+              Exibir no onboarding do aluno
+            </label>
+            <label style="display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--text-muted);">
+              Modalidade padrão
+              <select id="m2-contest-schedule-mode" class="m2-field-input" data-action="change-student-plan-mode" style="padding:6px 10px; font-size:12px;">
+                <option value="calendar" ${(c.allowed_schedule_mode || 'calendar') === 'calendar' ? 'selected' : ''}>Planejamento semanal</option>
+                <option value="fixed_days" ${c.allowed_schedule_mode === 'fixed_days' ? 'selected' : ''}>Dias corridos</option>
+              </select>
+            </label>
+            <label id="m2-contest-fixed-duration-wrap" style="display:${c.allowed_schedule_mode === 'fixed_days' ? 'flex' : 'none'}; flex-direction:column; gap:4px; font-size:11px; color:var(--text-muted);">
+              Duração em dias
+              <input type="number" id="m2-contest-fixed-duration" class="m2-field-input" min="1" max="365" value="${Number(c.fixed_days_duration || 60)}" style="padding:6px 10px; font-size:12px; width:130px;">
+            </label>
+            <button type="button" class="m2-btn m2-btn-primary m2-btn-sm" data-action="save-contest-planning-settings" data-id="${c.id}">
+              ${icon('check', 14)} Salvar configurações
             </button>
           </div>
         </div>

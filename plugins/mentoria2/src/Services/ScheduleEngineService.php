@@ -20,20 +20,22 @@ class ScheduleEngineService
     {
         $this->assertContestAssigned($student->id, $tenantId, $contestId);
 
-        // Check student contest mode if not explicitly in configuration
-        $studentContest = DB::table('mentoria2_student_contests')
+        $contestSettings = DB::table('mentoria2_contests')
             ->where('tenant_id', $tenantId)
-            ->where('contest_id', $contestId)
-            ->where('student_id', $student->id)
-            ->first();
+            ->where('id', $contestId)
+            ->first(['allowed_schedule_mode', 'fixed_days_duration']);
 
-        if ($studentContest && $studentContest->allowed_schedule_mode === 'fixed_days') {
+        if ($contestSettings?->allowed_schedule_mode === 'fixed_days') {
             $configuration['schedule_mode'] = 'fixed_days';
             $configuration['allowed_schedule_mode'] = 'fixed_days';
-            if ((int) $studentContest->fixed_days_duration > 0) {
-                $configuration['fixed_days'] = (int) $studentContest->fixed_days_duration;
-                $configuration['dias_corridos'] = (int) $studentContest->fixed_days_duration;
+            if ((int) $contestSettings->fixed_days_duration > 0) {
+                $configuration['fixed_days'] = (int) $contestSettings->fixed_days_duration;
+                $configuration['dias_corridos'] = (int) $contestSettings->fixed_days_duration;
             }
+        } elseif ($contestSettings) {
+            $configuration['schedule_mode'] = 'calendar';
+            $configuration['allowed_schedule_mode'] = 'calendar';
+            unset($configuration['fixed_days'], $configuration['dias_corridos']);
         }
 
         [$subjects, $units] = $this->diagnostic($student->id, $tenantId, $contestId, $configuration);
@@ -97,13 +99,12 @@ class ScheduleEngineService
 
         $fixedCutoff = null;
         if (! empty($schedule->contest_id)) {
-            $studentContest = DB::table('mentoria2_student_contests')
+            $contestSettings = DB::table('mentoria2_contests')
                 ->where('tenant_id', $tenantId)
-                ->where('contest_id', $schedule->contest_id)
-                ->where('student_id', $studentId)
-                ->first();
-            if ($studentContest && $studentContest->allowed_schedule_mode === 'fixed_days' && (int) $studentContest->fixed_days_duration > 0) {
-                $fixedCutoff = $start->addDays((int) $studentContest->fixed_days_duration);
+                ->where('id', $schedule->contest_id)
+                ->first(['allowed_schedule_mode', 'fixed_days_duration']);
+            if ($contestSettings && $contestSettings->allowed_schedule_mode === 'fixed_days' && (int) $contestSettings->fixed_days_duration > 0) {
+                $fixedCutoff = $start->addDays((int) $contestSettings->fixed_days_duration);
             }
         }
 

@@ -312,12 +312,25 @@ class PanelController extends Controller
             'capabilities' => ['sometimes', 'array'],
             'capabilities.*' => ['string', 'max:80'],
             'settings' => ['sometimes', 'array'],
+            'settings.cohort_id' => ['sometimes', 'nullable', 'uuid'],
         ]);
 
         $actor = $request->user();
         $accessMode = $data['access_mode'] ?? null;
         $capabilities = $data['capabilities'] ?? null;
         $settings = $data['settings'] ?? [];
+
+        if (! empty($settings['cohort_id'])) {
+            $tenantId = $this->access->tenantId($actor);
+            $cohortExists = DB::table('mentoria2_cohorts')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $settings['cohort_id'])
+                ->where('is_active', true)
+                ->exists();
+            if (! $cohortExists) {
+                return response()->json(['message' => 'Turma não encontrada.'], 422);
+            }
+        }
 
         if ($accessMode === 'questions_only') {
             $capabilities = ['questoes', 'cadernos', 'metricas'];
@@ -616,7 +629,7 @@ class PanelController extends Controller
                     'ch.name',
                     'ch.description',
                     'c.name as contest',
-                    DB::raw('(select count(*) from mentoria2_cohort_members where cohort_id = ch.id) as students_count')
+                    DB::raw('(select count(*) from mentoria2_cohort_members cm where cm.cohort_id = ch.id and cm.tenant_id = ch.tenant_id) as students_count')
                 )
                 ->get()
             : collect();

@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=082c9a9c1561';
-import { M2Data } from '../m2-data.js?v=082c9a9c1561';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=082c9a9c1561';
-import { createMentoriaContext } from '../app/context.js?v=082c9a9c1561';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=082c9a9c1561';
+import { icon as renderIconSvg } from '../m2-icons.js?v=809739b48c38';
+import { M2Data } from '../m2-data.js?v=809739b48c38';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=809739b48c38';
+import { createMentoriaContext } from '../app/context.js?v=809739b48c38';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=809739b48c38';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;
@@ -128,6 +128,8 @@ const state = {
 
   // Chat do Tutor
   tutorMessages: [...(window.M2Data?.tutorChat || [])],
+  activeCohortId: null,
+  cohortMembers: null,
 
   // Mini-Timer Flutuante e Pomodoro (Inicia fechado como ícone por padrão, igual ao Tutor IA)
   timerVisible: false,
@@ -257,13 +259,16 @@ function hydrateDataFromPayload(payload) {
       totalQuestions: payload.questions?.length || 0,
       isDefault: Boolean(c.is_default || (payload.active_contest_id && String(c.id) === String(payload.active_contest_id))),
       reviewIntervals: c.review_intervals || '1,7,30',
+      onboardingVisible: c.onboarding_visible === undefined || Boolean(Number(c.onboarding_visible)),
       allowed_schedule_mode: c.allowed_schedule_mode || 'calendar',
       fixed_days_duration: c.fixed_days_duration ? Number(c.fixed_days_duration) : null,
       fixedPlanItems: Array.isArray(c.fixed_plan_items) ? c.fixed_plan_items : (() => { try { const parsed = JSON.parse(c.fixed_plan_items || '[]'); return Array.isArray(parsed) ? parsed : []; } catch { return []; } })()
     }));
+    window.M2Data.onboardingContests = window.M2Data.contests.filter(c => c.onboardingVisible);
     state.contestId = payload.active_contest_id || null;
   } else {
     window.M2Data.contests = [];
+    window.M2Data.onboardingContests = [];
   }
   if (window.M2Data.mentor) {
     window.M2Data.mentor.totalContests = window.M2Data.contests.length;

@@ -25,7 +25,10 @@ export function handleNavigationEvent(event, {
   if (navId) {
     if (targetScreen === 'deck') state.activeDeckId = navId;
     if (targetScreen === 'mentor-contest-detail') state.contestId = navId;
-    if (targetScreen === 'mentor-cohort-detail') state.activeCohortId = navId;
+    if (targetScreen === 'mentor-cohort-detail') {
+      state.activeCohortId = navId;
+      state.cohortMembers = null;
+    }
     if (targetScreen === 'mock-result' || targetScreen === 'mock-exams') state.activeMockId = navId;
   }
 
@@ -69,6 +72,17 @@ export function handleNavigationEvent(event, {
   }
   if (targetScreen === 'mentor-contest-detail' && state.contestId) {
     loadContestSyllabus(state.contestId, api).then(() => render()).catch(() => showToast('Não foi possível carregar o edital.', 'error'));
+  }
+  if (targetScreen === 'mentor-cohort-detail' && state.activeCohortId) {
+    api(`/mentoria2/cohorts/${encodeURIComponent(state.activeCohortId)}/members`)
+      .then(response => {
+        if (String(state.activeCohortId) !== String(navId)) return;
+        state.cohortMembers = Array.isArray(response.data) ? response.data : [];
+        const cohort = (window.M2Data.cohorts || []).find(item => String(item.id) === String(state.activeCohortId));
+        if (cohort) cohort.studentsCount = state.cohortMembers.length;
+        render();
+      })
+      .catch(() => showToast('Falha ao carregar alunos da turma.', 'error'));
   }
   if (targetScreen === 'mentor-feedback') {
     api('/mentoria2/essays/submissions').then(response => {

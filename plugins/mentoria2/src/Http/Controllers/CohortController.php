@@ -34,7 +34,7 @@ class CohortController extends Controller
                 'ch.description',
                 'ch.contest_id',
                 'c.name as contest_name',
-                DB::raw('(select count(*) from mentoria2_cohort_members where cohort_id = ch.id) as students_count'),
+                DB::raw('(select count(*) from mentoria2_cohort_members cm where cm.cohort_id = ch.id and cm.tenant_id = ch.tenant_id) as students_count'),
                 'ch.created_at',
                 'ch.updated_at'
             );

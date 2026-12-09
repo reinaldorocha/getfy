@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=082c9a9c1561';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=082c9a9c1561';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=809739b48c38';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=809739b48c38';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -173,7 +173,7 @@ export function viewEntry() {
 export function viewOnboarding() {
   const draft = planDraft();
   const step = state.onboardingStep || 1;
-  const contests = window.M2Data.contests || [];
+  const contests = window.M2Data.onboardingContests || (window.M2Data.contests || []).filter(c => c.onboardingVisible !== false);
   const student = window.M2Data.student || {};
   const studentFirstName = (student.name || 'Estudante').split(' ')[0];
   const preferredName = state.onboardingName || studentFirstName;

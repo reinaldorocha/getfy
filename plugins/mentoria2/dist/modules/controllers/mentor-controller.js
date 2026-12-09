@@ -1050,7 +1050,7 @@ export function handleMentorAction({
         const newCohort = {
           id: res.id,
           name: res.name || name,
-          contest: (window.M2Data.contests?.[0]?.name || ''),
+          contest: '',
           mentorName: window.M2Data.mentor?.name || '',
           status: res.is_active !== undefined ? (res.is_active ? 'Ativa' : 'Inativa') : 'Ativa',
           description: 'Turma cadastrada para mentoria e metas conjuntas.',
@@ -1058,6 +1058,8 @@ export function handleMentorAction({
           completionPct: 0
         };
         window.M2Data.cohorts.unshift(newCohort);
+        state.activeCohortId = null;
+        state.cohortMembers = [];
         if (window.M2Data.mentor) window.M2Data.mentor.activeCohorts = (window.M2Data.mentor.activeCohorts || 0) + 1;
         state.modal = null;
         state.quickPrompt = null;
@@ -1082,7 +1084,11 @@ export function handleMentorAction({
       }).then(() => {
         const cohort = (window.M2Data.cohorts || []).find(c => String(c.id) === String(cohortId));
         if (cohort) cohort.studentsCount = (cohort.studentsCount || 0) + 1;
-        render();
+        api(`/mentoria2/cohorts/${encodeURIComponent(cohortId)}/members`).then(result => {
+          if (String(state.activeCohortId) === String(cohortId)) state.cohortMembers = result.data || [];
+          if (cohort) cohort.studentsCount = (result.data || []).length;
+          render();
+        }).catch(() => render());
         showToast(`Aluno #${directStudentId} adicionado à turma com sucesso!`, 'success');
       }).catch(err => {
         showToast('Erro ao adicionar aluno à turma.', 'error');
@@ -1117,7 +1123,11 @@ export function handleMentorAction({
         if (cohort) cohort.studentsCount = (cohort.studentsCount || 0) + 1;
         state.modal = null;
         state.quickPrompt = null;
-        render();
+        api(`/mentoria2/cohorts/${encodeURIComponent(cohortId)}/members`).then(result => {
+          if (String(state.activeCohortId) === String(cohortId)) state.cohortMembers = result.data || [];
+          if (cohort) cohort.studentsCount = (result.data || []).length;
+          render();
+        }).catch(() => render());
         showToast(`Aluno #${studentId} adicionado à turma com sucesso!`, 'success');
       }).catch(err => {
         showToast('Erro ao adicionar aluno à turma.', 'error');
@@ -1154,6 +1164,9 @@ export function handleMentorAction({
       }).then(() => {
         const cohort = (window.M2Data.cohorts || []).find(c => String(c.id) === String(cohortId));
         if (cohort && cohort.studentsCount > 0) cohort.studentsCount -= 1;
+        if (String(state.activeCohortId) === String(cohortId)) {
+          state.cohortMembers = (state.cohortMembers || []).filter(member => String(member.id) !== String(studentId));
+        }
         state.modal = null;
         state.confirmation = null;
         render();
@@ -1371,6 +1384,37 @@ export function handleMentorAction({
   }
 
   // Modalidade de Plano do Aluno (Calendário vs. Dias Corridos)
+  if (action === 'save-contest-planning-settings') {
+    const contestId = actionBtn?.dataset?.id || state.contestId;
+    const mode = document.getElementById('m2-contest-schedule-mode')?.value
+      || document.getElementById('m2-student-schedule-mode')?.value
+      || 'calendar';
+    const durationInput = document.getElementById('m2-contest-fixed-duration') || document.getElementById('m2-student-fixed-duration');
+    const duration = mode === 'fixed_days' ? Number(durationInput?.value || 60) : null;
+    const onboardingToggle = document.getElementById('m2-contest-onboarding-visible');
+    const payload = { allowed_schedule_mode: mode, fixed_days_duration: duration };
+    if (onboardingToggle) payload.onboarding_visible = onboardingToggle.checked;
+
+    if (!contestId) {
+      showToast('Selecione um concurso válido.', 'warning');
+      return true;
+    }
+    api(`/mentoria2/contests/${encodeURIComponent(contestId)}`, { method: 'PATCH', body: JSON.stringify(payload) })
+      .then(() => {
+        const contest = (window.M2Data.contests || []).find(item => String(item.id) === String(contestId));
+        if (contest) {
+          contest.allowed_schedule_mode = mode;
+          contest.fixed_days_duration = duration;
+          if (onboardingToggle) contest.onboardingVisible = onboardingToggle.checked;
+        }
+        window.M2Data.onboardingContests = (window.M2Data.contests || []).filter(item => item.onboardingVisible !== false);
+        showToast('Configurações do concurso salvas.', 'success');
+        render();
+      })
+      .catch(() => showToast('Erro ao salvar configurações do concurso.', 'error'));
+    return true;
+  }
+
   if (action === 'change-student-plan-mode') {
     const val = event?.target?.value || actionBtn?.value;
     const wrap = document.getElementById('m2-student-fixed-duration-wrap');
@@ -2734,6 +2778,7 @@ export function handleMentorAction({
 
     const accessMode = document.querySelector('input[name="m2-prod-access-mode"]:checked')?.value || 'full';
     const contestIds = Array.from(document.querySelectorAll('input[name="m2-prod-contest"]:checked')).map(el => el.value);
+    const cohortId = document.getElementById('m2-prod-cohort')?.value || null;
     const autoBonus7d = Boolean(document.getElementById('m2-prod-auto-bonus-7d')?.checked);
     const aiEnabled = Boolean(document.getElementById('m2-prod-ai-enabled')?.checked);
     const aiScheduleEnabled = Boolean(document.getElementById('m2-prod-ai-schedule-enabled')?.checked);
@@ -2758,6 +2803,7 @@ export function handleMentorAction({
       settings: {
         access_mode: accessMode,
         contest_ids: contestIds,
+        cohort_id: cohortId,
         auto_bonus_7d: autoBonus7d,
         ai_enabled: aiEnabled,
         ai_schedule_enabled: aiScheduleEnabled
@@ -3136,8 +3182,9 @@ export function handleMentorChange(e, { state, api, render, showToast, loadMento
 
   if (e.target.dataset.action === 'change-student-plan-mode' || e.target.id === 'm2-student-schedule-mode') {
     const val = e.target.value;
-    const wrap = document.getElementById('m2-student-fixed-duration-wrap');
-    if (wrap) wrap.style.display = (val === 'fixed_days') ? 'block' : 'none';
+    const contestWrap = document.getElementById('m2-contest-fixed-duration-wrap');
+    const wrap = contestWrap || document.getElementById('m2-student-fixed-duration-wrap');
+    if (wrap) wrap.style.display = val === 'fixed_days' ? (contestWrap ? 'flex' : 'block') : 'none';
     return true;
   }
 

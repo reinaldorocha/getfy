@@ -349,10 +349,10 @@ class StudentController extends Controller
                 ->where('c.is_active', true)
                 ->select(
                     'c.id', 'c.name', 'c.board', 'c.position', 'c.salary', 'c.exam_date',
-                    'c.pre_notice', 'c.review_intervals', 'c.logo',
+                    'c.pre_notice', 'c.review_intervals', 'c.logo', 'c.onboarding_visible',
+                    'c.allowed_schedule_mode', 'c.fixed_days_duration',
                     'sc.group', 'sc.position as order', 'sc.include_in_stats',
                     'sc.result', 'sc.ranking', 'sc.final_score', 'sc.appointed', 'sc.appointment_date',
-                    'sc.allowed_schedule_mode', 'sc.fixed_days_duration',
                 )
                 ->orderByRaw($groupOrderRaw)
                 ->orderBy('sc.position')
@@ -365,7 +365,8 @@ class StudentController extends Controller
                 ->where('is_active', true)
                 ->select(
                     'id', 'name', 'board', 'position', 'salary', 'exam_date',
-                    'pre_notice', 'review_intervals', 'fixed_plan_items', 'logo',
+                    'pre_notice', 'review_intervals', 'fixed_plan_items', 'logo', 'onboarding_visible',
+                    'allowed_schedule_mode', 'fixed_days_duration',
                     DB::raw("'mira' as `group`"),
                     DB::raw('0 as `order`'),
                     DB::raw('1 as `include_in_stats`'),
@@ -404,7 +405,8 @@ class StudentController extends Controller
                 ->whereIn('id', array_keys($productContestIds))
                 ->select(
                     'id', 'name', 'board', 'position', 'salary', 'exam_date',
-                    'pre_notice', 'review_intervals', 'fixed_plan_items', 'logo',
+                    'pre_notice', 'review_intervals', 'fixed_plan_items', 'logo', 'onboarding_visible',
+                    'allowed_schedule_mode', 'fixed_days_duration',
                     DB::raw("'mira' as `group`"),
                     DB::raw('0 as `order`'),
                     DB::raw('1 as `include_in_stats`'),
@@ -833,6 +835,7 @@ class StudentController extends Controller
                 ->all(),
             'active_contest_id' => $activeContestId,
             'contests' => $contests,
+            'onboarding_contests' => $contests->filter(fn ($contest) => (bool) ($contest->onboarding_visible ?? true))->values(),
             'edicts' => $edicts,
             'subjects' => $this->decodeJsonColumns($subjects, ['materials']),
             'topics' => $this->decodeJsonColumns($topics, ['materials']),
