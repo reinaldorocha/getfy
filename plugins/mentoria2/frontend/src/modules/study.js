@@ -1707,9 +1707,11 @@ export function viewCourses() {
                       <p style="font-size:13px; color:var(--text-muted); margin:0;">Nenhum módulo cadastrado neste curso.</p>
                     ` : `
                       <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:14px;">
-                        ${modules.map(mod => `
+                        ${modules.map(mod => {
+                          const coverRatio = mod.cover_mode === 'horizontal' ? '16/9' : '2/3';
+                          return `
                           <div style="display:flex; flex-direction:column; justify-content:space-between; border:1px solid var(--border-color); border-radius:10px; overflow:hidden; background:var(--bg-card);">
-                            <a href="${escapeHtml(mod.url)}" target="_blank" rel="noopener" title="Abrir módulo: ${escapeHtml(mod.title)}" style="display:block; position:relative; width:100%; aspect-ratio:16/9; background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(99,102,241,0.2)), #1e293b; overflow:hidden; text-decoration:none;">
+                            <a href="${escapeHtml(mod.url)}" target="_blank" rel="noopener" title="Abrir módulo: ${escapeHtml(mod.title)}" style="display:block; position:relative; width:100%; aspect-ratio:${coverRatio}; background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(99,102,241,0.2)), #1e293b; overflow:hidden; text-decoration:none;">
                               ${mod.thumbnail_url ? `
                                 <img src="${escapeHtml(mod.thumbnail_url)}" alt="${escapeHtml(mod.title)}" style="width:100%; height:100%; object-fit:cover; display:block;" onerror="this.style.display='none'">
                               ` : `
@@ -1728,7 +1730,8 @@ export function viewCourses() {
                               </a>
                             </div>
                           </div>
-                        `).join('')}
+                        `;
+                        }).join('')}
                       </div>
                     `}
                   </div>

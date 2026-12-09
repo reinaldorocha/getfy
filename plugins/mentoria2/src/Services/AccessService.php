@@ -617,6 +617,7 @@ class AccessService
                             'title' => (string) $mod->title,
                             'description' => $mod->description ? (string) $mod->description : null,
                             'section_title' => (string) $section->title,
+                            'cover_mode' => $section->cover_mode ?? 'vertical',
                             'thumbnail_url' => $thumbUrl,
                             'lessons_count' => (int) ($lessonCounts->get($mod->id) ?? 0),
                             'url' => url($memberAreaPath . '/modulo/' . $mod->id),

@@ -4,7 +4,7 @@
  * themes, sidebar states, loading flags, and notifications.
  */
 
-import { state } from '../core.js?v=965f026ebb49';
+import { state } from '../core.js?v=724c98872769';
 
 class UiStore {
   // Navigation & Screens
