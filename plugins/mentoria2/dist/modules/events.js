@@ -13,29 +13,29 @@ import {
   hydrateDataFromPayload,
   getAnnouncements,
   saveAnnouncements
-} from './core.js?v=0ada3d90b561';
-import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=0ada3d90b561';
-import { getFilteredStudyQuestions } from './study.js?v=0ada3d90b561';
-import { renderAudienceSelector } from './shell.js?v=0ada3d90b561';
-import { exportDiagrammedPdf } from './curriculum.js?v=0ada3d90b561';
-import { handleNavigationEvent } from './controllers/navigation-controller.js?v=0ada3d90b561';
-import { handleRadarAction } from './controllers/radar-controller.js?v=0ada3d90b561';
-import { handlePlanningAction } from './controllers/planning-controller.js?v=0ada3d90b561';
-import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=0ada3d90b561';
-import { handlePracticeAction } from './controllers/practice-controller.js?v=0ada3d90b561';
-import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=0ada3d90b561';
-import { handleResourcesAction } from './controllers/resources-controller.js?v=0ada3d90b561';
-import { handleAssessmentAction } from './controllers/assessment-controller.js?v=0ada3d90b561';
-import { handleEssayAction } from './controllers/essay-controller.js?v=0ada3d90b561';
-import { handleAiAction } from './controllers/ai-controller.js?v=0ada3d90b561';
+} from './core.js?v=929cbb0d09a5';
+import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=929cbb0d09a5';
+import { getFilteredStudyQuestions } from './study.js?v=929cbb0d09a5';
+import { renderAudienceSelector } from './shell.js?v=929cbb0d09a5';
+import { exportDiagrammedPdf } from './curriculum.js?v=929cbb0d09a5';
+import { handleNavigationEvent } from './controllers/navigation-controller.js?v=929cbb0d09a5';
+import { handleRadarAction } from './controllers/radar-controller.js?v=929cbb0d09a5';
+import { handlePlanningAction } from './controllers/planning-controller.js?v=929cbb0d09a5';
+import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=929cbb0d09a5';
+import { handlePracticeAction } from './controllers/practice-controller.js?v=929cbb0d09a5';
+import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=929cbb0d09a5';
+import { handleResourcesAction } from './controllers/resources-controller.js?v=929cbb0d09a5';
+import { handleAssessmentAction } from './controllers/assessment-controller.js?v=929cbb0d09a5';
+import { handleEssayAction } from './controllers/essay-controller.js?v=929cbb0d09a5';
+import { handleAiAction } from './controllers/ai-controller.js?v=929cbb0d09a5';
 import {
   handleMentorAction,
   handleMentorChange,
   handleMentorInput,
   updateAudienceDOM
-} from './controllers/mentor-controller.js?v=0ada3d90b561';
-import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=0ada3d90b561';
-import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=0ada3d90b561';
+} from './controllers/mentor-controller.js?v=929cbb0d09a5';
+import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=929cbb0d09a5';
+import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=929cbb0d09a5';
 
 function planningBase() {
   const tenantId = state.tenantId || 1;
@@ -717,6 +717,18 @@ export function setupEvents() {
   document.addEventListener('change', (e) => {
     // 3.1 Delegar primeiro ao controlador do mentor
     if (handleMentorChange(e, { state, api, render, showToast, loadMentorResource, renderAudienceSelector })) return;
+
+    if (e.target.matches('input[name="ob-contest"]')) {
+      const draft = capturePlanDraft();
+      draft.contestId = e.target.value;
+      const savedHours = window.M2Data.availabilityByContest?.[draft.contestId];
+      draft.hours = savedHours && typeof savedHours === 'object'
+        ? { ...savedHours }
+        : { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 };
+      state.planDraft = draft;
+      render();
+      return;
+    }
 
     // 3.2 Redação - Upload de Imagem
     if (e.target.id === 'm2-essay-photo-file') {

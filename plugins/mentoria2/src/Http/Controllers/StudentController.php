@@ -437,6 +437,27 @@ class StudentController extends Controller
             ->first();
         $prefSettings = $prefRow ? $this->decodeJson($prefRow->settings) : [];
         $prefActiveContestId = $prefSettings['active_contest_id'] ?? null;
+        $storedOnboardedContestIds = is_array($prefSettings['onboarded_contest_ids'] ?? null)
+            ? $prefSettings['onboarded_contest_ids']
+            : [];
+        $onboardedContestIds = array_values(array_unique(array_map('strval', $storedOnboardedContestIds)));
+        $manualOnboardingContestIds = DB::table('mentoria2_student_contests')
+            ->where('tenant_id', $tenantId)
+            ->where('student_id', $studentId)
+            ->where('is_active', true)
+            ->pluck('contest_id')->map(fn ($id) => (string) $id)->all();
+        $eligibleOnboardingContestIds = array_values(array_unique(array_merge(
+            $manualOnboardingContestIds,
+            array_map('strval', array_keys($productContestIds)),
+        )));
+        $availabilityByContest = is_array($prefSettings['availability_by_contest'] ?? null)
+            ? $prefSettings['availability_by_contest']
+            : [];
+        $pendingOnboardingContestIds = $contests
+            ->filter(fn ($contest) => (bool) ($contest->onboarding_visible ?? true))
+            ->filter(fn ($contest) => in_array((string) $contest->id, $eligibleOnboardingContestIds, true))
+            ->filter(fn ($contest) => ! in_array((string) $contest->id, $onboardedContestIds, true))
+            ->pluck('id')->map(fn ($id) => (string) $id)->values()->all();
 
         $activeContestId = null;
         if ($requestedContestId && $contests->contains('id', $requestedContestId)) {
@@ -847,6 +868,9 @@ class StudentController extends Controller
             'active_contest_id' => $activeContestId,
             'contests' => $contests,
             'onboarding_contests' => $contests->filter(fn ($contest) => (bool) ($contest->onboarding_visible ?? true))->values(),
+            'onboarded_contest_ids' => $onboardedContestIds,
+            'pending_onboarding_contest_ids' => $pendingOnboardingContestIds,
+            'availability_by_contest' => $availabilityByContest,
             'edicts' => $edicts,
             'subjects' => $this->decodeJsonColumns($subjects, ['materials']),
             'topics' => $this->decodeJsonColumns($topics, ['materials']),

@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=0ada3d90b561';
-import { M2Data } from '../m2-data.js?v=0ada3d90b561';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=0ada3d90b561';
-import { createMentoriaContext } from '../app/context.js?v=0ada3d90b561';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=0ada3d90b561';
+import { icon as renderIconSvg } from '../m2-icons.js?v=929cbb0d09a5';
+import { M2Data } from '../m2-data.js?v=929cbb0d09a5';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=929cbb0d09a5';
+import { createMentoriaContext } from '../app/context.js?v=929cbb0d09a5';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=929cbb0d09a5';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;
@@ -119,6 +119,7 @@ const state = {
 
   // Estado de Onboarding
   onboardingStep: 1,
+  onboardingPendingContestId: null,
   planGenerating: false,
 
   // Filtros de Questões e Métricas
@@ -275,6 +276,9 @@ function hydrateDataFromPayload(payload) {
     window.M2Data.mentor.totalContests = window.M2Data.contests.length;
   }
   window.M2Data.edicts = Array.isArray(payload.edicts) ? payload.edicts : [];
+  window.M2Data.onboardedContestIds = Array.isArray(payload.onboarded_contest_ids) ? payload.onboarded_contest_ids.map(String) : [];
+  window.M2Data.pendingOnboardingContestIds = Array.isArray(payload.pending_onboarding_contest_ids) ? payload.pending_onboarding_contest_ids.map(String) : [];
+  window.M2Data.availabilityByContest = payload.availability_by_contest && typeof payload.availability_by_contest === 'object' ? payload.availability_by_contest : {};
   window.M2Data.topics = Array.isArray(payload.topics) ? payload.topics : [];
   window.M2Data.announcements = Array.isArray(payload.announcements) ? payload.announcements : [];
 
@@ -463,12 +467,13 @@ function hydrateDataFromPayload(payload) {
   }
   window.M2Data.preferences = window.M2Data.preferences || { settings: {} };
   const onboardingSettings = window.M2Data.preferences.settings || {};
-  const availability = onboardingSettings.availability || {};
+  const contestAvailability = onboardingSettings.availability_by_contest?.[payload.active_contest_id] || null;
+  const availability = contestAvailability || onboardingSettings.availability || {};
   const availabilityHours = availability.hours && typeof availability.hours === 'object'
     ? Object.values(availability.hours).reduce((total, hours) => total + (Number(hours) || 0), 0)
     : Number(availability.weekly_hours || 0);
   if (window.M2Data.student) {
-    window.M2Data.student.weekHoursGoal = Number(onboardingSettings.week_hours_goal ?? availabilityHours ?? 0);
+    window.M2Data.student.weekHoursGoal = Number(contestAvailability ? availabilityHours : (onboardingSettings.week_hours_goal ?? availabilityHours ?? 0));
   }
   // The server remains the authority for access. This copy only controls
   // whether a product capability is presented as an available option.
@@ -477,7 +482,7 @@ function hydrateDataFromPayload(payload) {
   window.M2Data.available_boards = Array.isArray(payload.available_boards) ? payload.available_boards : [];
   const favQuestions = Array.isArray(userSettings.favorite_questions) ? userSettings.favorite_questions.map(String) : [];
   const followedContests = Array.isArray(userSettings.followed_contests) ? userSettings.followed_contests.map(String) : [];
-  if (userSettings.week_hours_goal && window.M2Data.student) {
+  if (!contestAvailability && userSettings.week_hours_goal && window.M2Data.student) {
     window.M2Data.student.weekHoursGoal = Number(userSettings.week_hours_goal);
   }
 

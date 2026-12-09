@@ -336,7 +336,19 @@ export function initMentoria2App(options = {}) {
   if (options.payload) {
     hydrateDataFromPayload(options.payload);
   }
+  const pendingOnboardingContestIds = Array.isArray(options.payload?.pending_onboarding_contest_ids)
+    ? options.payload.pending_onboarding_contest_ids
+    : [];
+  state.onboardingPendingContestId = pendingOnboardingContestIds[0] || null;
   if (
+    context.mode === 'student'
+    && options.payload
+    && state.onboardingPendingContestId
+  ) {
+    state.screen = 'onboarding';
+    state.planDraft = null;
+    state.onboardingStep = 1;
+  } else if (
     context.mode === 'student'
     && !hashScreen
     && !options.screen

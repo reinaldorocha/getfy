@@ -132,25 +132,38 @@ export function handlePlanningAction({
     configuration.use_ai = false;
     const weeklyHours = Object.values(draft.hours).reduce((sum, value) => sum + (Number(value) || 0), 0);
     if (weeklyHours <= 0) { showToast('Informe pelo menos uma hora disponivel na semana.', 'error'); return true; }
+    const availabilityByContest = { ...(window.M2Data.availabilityByContest || {}), [draft.contestId]: { ...draft.hours, weekly_hours: weeklyHours } };
+    const onboardedContestIds = [...new Set([...(window.M2Data.onboardedContestIds || []).map(String), String(draft.contestId)])];
     state.planGenerating = true;
     render();
     showToast('Criando seu planejamento...', 'info');
     api(`${planningBase()}/active-contest`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId }) })
-      .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ availability: { hours: draft.hours, weekly_hours: weeklyHours }, settings: { study_plan: configuration } }) }))
+      .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ settings: { availability_by_contest: availabilityByContest, study_plan: configuration } }) }))
       .then(() => api(`${planningBase()}/schedules/generate`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId, mode: draft.mode, configuration }) }))
-      .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ tour_completed: true }) }))
+      .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ tour_completed: true, settings: { onboarded_contest_ids: onboardedContestIds } }) }))
       .then(() => api(`${planningBase()}/data?contest_id=${encodeURIComponent(draft.contestId)}`))
       .then(payload => {
         hydrateDataFromPayload(payload);
         state.planGenerating = false;
         state.contestId = draft.contestId;
+        const pendingIds = Array.isArray(payload.pending_onboarding_contest_ids) ? payload.pending_onboarding_contest_ids : [];
+        state.onboardingPendingContestId = pendingIds[0] || null;
+        if (state.onboardingPendingContestId) {
+          state.planDraft = null;
+          state.onboardingStep = 1;
+          navigate('onboarding');
+          return null;
+        }
         state.calendarCursor = calendarKey(new Date());
         state.calendarRangeKey = '';
         state.calendarItems = [];
         navigate('planning');
         return loadPlanningCalendar();
       })
-      .then(() => showToast('Plano de estudos gerado com sucesso.', 'success'))
+      .then(() => {
+        if (state.onboardingPendingContestId) return;
+        showToast('Plano de estudos gerado com sucesso.', 'success');
+      })
       .catch(() => {
         state.planGenerating = false;
         render();

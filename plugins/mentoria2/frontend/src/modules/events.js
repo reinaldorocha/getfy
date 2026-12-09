@@ -718,6 +718,18 @@ export function setupEvents() {
     // 3.1 Delegar primeiro ao controlador do mentor
     if (handleMentorChange(e, { state, api, render, showToast, loadMentorResource, renderAudienceSelector })) return;
 
+    if (e.target.matches('input[name="ob-contest"]')) {
+      const draft = capturePlanDraft();
+      draft.contestId = e.target.value;
+      const savedHours = window.M2Data.availabilityByContest?.[draft.contestId];
+      draft.hours = savedHours && typeof savedHours === 'object'
+        ? { ...savedHours }
+        : { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 };
+      state.planDraft = draft;
+      render();
+      return;
+    }
+
     // 3.2 Redação - Upload de Imagem
     if (e.target.id === 'm2-essay-photo-file') {
       const file = e.target.files && e.target.files[0];

@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=0ada3d90b561';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=0ada3d90b561';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=929cbb0d09a5';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=929cbb0d09a5';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -67,7 +67,9 @@ function planDraft() {
   const levels = {}; const selected = {};
   (window.M2Data.subjects || []).forEach(subject => { levels[subject.id] = 'intermediario'; selected[subject.id] = true; });
   const canUseSmartCycle = (window.M2Data.capabilities || []).includes('cronograma_inteligente');
-  state.planDraft = { contestId: state.contestId || '', mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours: { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }, minutes: 60, maxTopics: 0, repetitions: 1, goal: 80, levels, selected };
+  const contestId = state.onboardingPendingContestId || state.contestId || '';
+  const savedHours = window.M2Data.availabilityByContest?.[contestId];
+  state.planDraft = { contestId, mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours: savedHours && typeof savedHours === 'object' ? { ...savedHours } : { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }, minutes: 60, maxTopics: 0, repetitions: 1, goal: 80, levels, selected };
   return state.planDraft;
 }
 
@@ -173,7 +175,10 @@ export function viewEntry() {
 export function viewOnboarding() {
   const draft = planDraft();
   const step = state.onboardingStep || 1;
-  const contests = window.M2Data.onboardingContests || (window.M2Data.contests || []).filter(c => c.onboardingVisible !== false);
+  const allContests = window.M2Data.onboardingContests || (window.M2Data.contests || []).filter(c => c.onboardingVisible !== false);
+  const pendingIds = window.M2Data.pendingOnboardingContestIds || [];
+  const pendingContests = allContests.filter(contest => pendingIds.some(id => String(id) === String(contest.id)));
+  const contests = pendingContests.length ? pendingContests : allContests;
   const student = window.M2Data.student || {};
   const studentFirstName = (student.name || 'Estudante').split(' ')[0];
   const preferredName = state.onboardingName || studentFirstName;
