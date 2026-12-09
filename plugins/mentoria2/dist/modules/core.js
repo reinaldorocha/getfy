@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=c83b522291cb';
-import { M2Data } from '../m2-data.js?v=c83b522291cb';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=c83b522291cb';
-import { createMentoriaContext } from '../app/context.js?v=c83b522291cb';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=c83b522291cb';
+import { icon as renderIconSvg } from '../m2-icons.js?v=f5346e7badc6';
+import { M2Data } from '../m2-data.js?v=f5346e7badc6';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=f5346e7badc6';
+import { createMentoriaContext } from '../app/context.js?v=f5346e7badc6';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=f5346e7badc6';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;
@@ -1074,6 +1074,9 @@ export function navigate(screenName, newMode = null) {
   if (state.mode === 'student' && state.onboardingPendingContestId && screenName !== 'onboarding') {
     screenName = 'onboarding';
     newMode = null;
+  }
+  if (screenName === 'planning') {
+    state.fixedScheduleWeek = null;
   }
   if (newMode) {
     state.mode = newMode;

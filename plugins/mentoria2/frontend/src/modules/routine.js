@@ -821,10 +821,17 @@ export function viewFixedSchedule({ fixedDays, activeContest }) {
     .filter(i => i.planned_date && /^\d{4}-\d{2}-\d{2}/.test(String(i.planned_date)))
     .map(i => String(i.planned_date).slice(0, 10))
     .sort();
-  const cycleStartDate = datedItems.length > 0 ? (parseDate(datedItems[0]) || new Date()) : new Date();
-
   const totalDays = Math.max(1, Number(fixedDays) || 60);
   const totalWeeks = Math.ceil(totalDays / 7);
+  let cycleStartDate = datedItems.length > 0 ? (parseDate(datedItems[0]) || new Date()) : new Date();
+  const todayHasScheduledItems = items.some(item => item.planned_date === todayKey);
+  const cycleEndDate = addDays(cycleStartDate, totalDays - 1);
+
+  // Itens concluídos antigos podem empurrar o início do ciclo para fora da janela
+  // atual. Se hoje tem tarefas, ancora a janela visível em hoje para não ocultá-las.
+  if (todayHasScheduledItems && (todayKey < dateKey(cycleStartDate) || todayKey > dateKey(cycleEndDate))) {
+    cycleStartDate = parseDate(todayKey) || new Date();
+  }
 
   const days = [];
   for (let i = 0; i < totalDays; i += 1) {

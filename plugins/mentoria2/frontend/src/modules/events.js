@@ -851,6 +851,7 @@ export function setupEvents() {
       const selectEl = e.target;
       selectEl.disabled = true;
       state.contestId = newContestId;
+      state.fixedScheduleWeek = null;
       state.calendarRangeKey = '';
       state.calendarItems = [];
 

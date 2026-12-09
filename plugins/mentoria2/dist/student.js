@@ -3,9 +3,9 @@ import {
     api, alertBox, badge, btn, card, checkbox, choiceCard, cn, countdown, empty, field, fmtDate, fmtDateTime,
     fmtHours, input, jsonBody, modal, optionize, progressBar, safeJson, sectionTitle, select,
     stat, textarea, mentoria2Shell, useMentoria2Shell, svgIcon, renderIcon, renderRadarChart,
-} from './shared.js?v=c83b522291cb';
-import { displayAlternative } from './question-alternatives.js?v=c83b522291cb';
-import { initMentoria2App, destroyMentoria2App, state, navigate, showToast, toggleTheme, render } from './m2-app.js?v=c83b522291cb';
+} from './shared.js?v=f5346e7badc6';
+import { displayAlternative } from './question-alternatives.js?v=f5346e7badc6';
+import { initMentoria2App, destroyMentoria2App, state, navigate, showToast, toggleTheme, render } from './m2-app.js?v=f5346e7badc6';
 
 export const Mentoria2Student = {
     name: 'Mentoria2Student',

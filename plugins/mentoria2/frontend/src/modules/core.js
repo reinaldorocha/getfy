@@ -1075,6 +1075,9 @@ export function navigate(screenName, newMode = null) {
     screenName = 'onboarding';
     newMode = null;
   }
+  if (screenName === 'planning') {
+    state.fixedScheduleWeek = null;
+  }
   if (newMode) {
     state.mode = newMode;
   } else if (screenName.startsWith('mentor-')) {
