@@ -13,29 +13,29 @@ import {
   hydrateDataFromPayload,
   getAnnouncements,
   saveAnnouncements
-} from './core.js?v=929cbb0d09a5';
-import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=929cbb0d09a5';
-import { getFilteredStudyQuestions } from './study.js?v=929cbb0d09a5';
-import { renderAudienceSelector } from './shell.js?v=929cbb0d09a5';
-import { exportDiagrammedPdf } from './curriculum.js?v=929cbb0d09a5';
-import { handleNavigationEvent } from './controllers/navigation-controller.js?v=929cbb0d09a5';
-import { handleRadarAction } from './controllers/radar-controller.js?v=929cbb0d09a5';
-import { handlePlanningAction } from './controllers/planning-controller.js?v=929cbb0d09a5';
-import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=929cbb0d09a5';
-import { handlePracticeAction } from './controllers/practice-controller.js?v=929cbb0d09a5';
-import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=929cbb0d09a5';
-import { handleResourcesAction } from './controllers/resources-controller.js?v=929cbb0d09a5';
-import { handleAssessmentAction } from './controllers/assessment-controller.js?v=929cbb0d09a5';
-import { handleEssayAction } from './controllers/essay-controller.js?v=929cbb0d09a5';
-import { handleAiAction } from './controllers/ai-controller.js?v=929cbb0d09a5';
+} from './core.js?v=6ba8518c4b84';
+import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=6ba8518c4b84';
+import { getFilteredStudyQuestions } from './study.js?v=6ba8518c4b84';
+import { renderAudienceSelector } from './shell.js?v=6ba8518c4b84';
+import { exportDiagrammedPdf } from './curriculum.js?v=6ba8518c4b84';
+import { handleNavigationEvent } from './controllers/navigation-controller.js?v=6ba8518c4b84';
+import { handleRadarAction } from './controllers/radar-controller.js?v=6ba8518c4b84';
+import { handlePlanningAction } from './controllers/planning-controller.js?v=6ba8518c4b84';
+import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=6ba8518c4b84';
+import { handlePracticeAction } from './controllers/practice-controller.js?v=6ba8518c4b84';
+import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=6ba8518c4b84';
+import { handleResourcesAction } from './controllers/resources-controller.js?v=6ba8518c4b84';
+import { handleAssessmentAction } from './controllers/assessment-controller.js?v=6ba8518c4b84';
+import { handleEssayAction } from './controllers/essay-controller.js?v=6ba8518c4b84';
+import { handleAiAction } from './controllers/ai-controller.js?v=6ba8518c4b84';
 import {
   handleMentorAction,
   handleMentorChange,
   handleMentorInput,
   updateAudienceDOM
-} from './controllers/mentor-controller.js?v=929cbb0d09a5';
-import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=929cbb0d09a5';
-import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=929cbb0d09a5';
+} from './controllers/mentor-controller.js?v=6ba8518c4b84';
+import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=6ba8518c4b84';
+import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=6ba8518c4b84';
 
 function planningBase() {
   const tenantId = state.tenantId || 1;
@@ -361,6 +361,22 @@ export function setupEvents() {
     else if (action === 'open-mentor-profile-menu') {
       state.modal = 'mentor-profile-menu';
       render();
+      return;
+    }
+    else if (action === 'logout') {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = '/logout';
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+      if (csrfToken) {
+        const tokenInput = document.createElement('input');
+        tokenInput.type = 'hidden';
+        tokenInput.name = '_token';
+        tokenInput.value = csrfToken;
+        form.appendChild(tokenInput);
+      }
+      document.body.appendChild(form);
+      form.submit();
       return;
     }
     else if (action === 'open-profile-goals' || action === 'open-profile-courses' || action === 'open-profile-settings') {

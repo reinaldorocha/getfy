@@ -363,6 +363,22 @@ export function setupEvents() {
       render();
       return;
     }
+    else if (action === 'logout') {
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = '/logout';
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+      if (csrfToken) {
+        const tokenInput = document.createElement('input');
+        tokenInput.type = 'hidden';
+        tokenInput.name = '_token';
+        tokenInput.value = csrfToken;
+        form.appendChild(tokenInput);
+      }
+      document.body.appendChild(form);
+      form.submit();
+      return;
+    }
     else if (action === 'open-profile-goals' || action === 'open-profile-courses' || action === 'open-profile-settings') {
       state.modal = null;
       const isMentor = state.mode === 'mentor' || (state.screen && state.screen.startsWith('mentor-'));
