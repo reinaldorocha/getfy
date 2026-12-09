@@ -2082,6 +2082,7 @@ export   function renderFloatingMiniTimer() {
     if (state.modal === 'product-config') {
       const p = state.configuringProduct || {};
       const contests = window.M2Data.contests || [];
+      const courses = window.M2Data.courses || [];
       const cohorts = window.M2Data.cohorts || [];
       const st = p.settings || {};
       const caps = p.capabilities || [];
@@ -2092,6 +2093,7 @@ export   function renderFloatingMiniTimer() {
       const aiEnabled = st.ai_enabled !== false;
       const aiScheduleEnabled = Boolean(st.ai_schedule_enabled);
       const linkedContestIds = Array.isArray(st.contest_ids) ? st.contest_ids.map(String) : [];
+      const linkedGetfyCourseIds = Array.isArray(st.getfy_course_ids) ? st.getfy_course_ids.map(String) : [];
       const linkedCohortId = st.cohort_id ? String(st.cohort_id) : '';
 
       return `
@@ -2187,6 +2189,30 @@ export   function renderFloatingMiniTimer() {
                     </div>
                   </label>
                 </div>
+              </div>
+
+              <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:14px;">
+                <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
+                  ${icon('book-open', 16, 'text-teal')}
+                  <strong style="font-size:13px; color:var(--text-main);">Cursos Getfy liberados</strong>
+                </div>
+                <span style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:10px;">
+                  Alunos que possuem este produto da Mentoria poderão acessar os cursos selecionados em “Meus Cursos”.
+                </span>
+                ${courses.length === 0 ? `
+                  <div style="font-size:12px; color:var(--text-muted); padding:8px; background:var(--bg-surface); border-radius:var(--radius-sm);">
+                    Nenhum curso ativo da área de membros foi encontrado neste Getfy.
+                  </div>
+                ` : `
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; max-height:180px; overflow-y:auto; padding:4px;">
+                    ${courses.map(course => `
+                      <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-main); background:var(--bg-surface); padding:8px 10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); cursor:pointer;">
+                        <input type="checkbox" name="m2-prod-getfy-course" value="${escapeHtml(course.id)}" ${linkedGetfyCourseIds.includes(String(course.id)) ? 'checked' : ''}>
+                        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(course.name || 'Curso Getfy')}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                `}
               </div>
 
               <!-- 2. Cadernos & Concursos Disponibilizados -->

@@ -313,15 +313,30 @@ class PanelController extends Controller
             'capabilities.*' => ['string', 'max:80'],
             'settings' => ['sometimes', 'array'],
             'settings.cohort_id' => ['sometimes', 'nullable', 'uuid'],
+            'settings.getfy_course_ids' => ['sometimes', 'array', 'max:100'],
+            'settings.getfy_course_ids.*' => ['string', 'max:80'],
         ]);
 
         $actor = $request->user();
+        $tenantId = $this->access->tenantId($actor);
         $accessMode = $data['access_mode'] ?? null;
         $capabilities = $data['capabilities'] ?? null;
         $settings = $data['settings'] ?? [];
 
+        if (array_key_exists('getfy_course_ids', $settings)) {
+            $selectedCourseIds = array_values(array_unique(array_map('strval', $settings['getfy_course_ids'] ?? [])));
+            $availableCourseIds = $this->access->tenantCourses($tenantId)
+                ->pluck('id')
+                ->map(fn ($id) => (string) $id)
+                ->all();
+            $invalidCourseIds = array_diff($selectedCourseIds, $availableCourseIds);
+            if ($invalidCourseIds !== []) {
+                return response()->json(['message' => 'Um ou mais cursos selecionados não estão disponíveis neste tenant.'], 422);
+            }
+            $settings['getfy_course_ids'] = $selectedCourseIds;
+        }
+
         if (! empty($settings['cohort_id'])) {
-            $tenantId = $this->access->tenantId($actor);
             $cohortExists = DB::table('mentoria2_cohorts')
                 ->where('tenant_id', $tenantId)
                 ->where('id', $settings['cohort_id'])

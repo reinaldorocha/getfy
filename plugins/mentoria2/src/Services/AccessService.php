@@ -428,10 +428,38 @@ class AccessService
         $storage = new StorageService($tenantId);
         $progressService = app(\App\Services\MemberProgressService::class);
 
-        return $student->products()
+        $directCourseIds = $student->products()
             ->where('products.tenant_id', $tenantId)
             ->where('products.type', Product::TYPE_AREA_MEMBROS)
             ->where('products.is_active', true)
+            ->pluck('products.id')
+            ->map(fn ($id) => (string) $id);
+
+        $sourceProductIds = $this->productIdsForStudent($student, $tenantId);
+        $linkedCourseIds = $sourceProductIds === []
+            ? collect()
+            : DB::table('mentoria2_products')
+                ->where('tenant_id', $tenantId)
+                ->where('is_active', true)
+                ->whereIn('product_id', $sourceProductIds)
+                ->get(['settings'])
+                ->flatMap(function ($row): array {
+                    $courseIds = $this->decodeJson($row->settings ?? null)['getfy_course_ids'] ?? [];
+
+                    return is_array($courseIds) ? $courseIds : [];
+                })
+                ->map(fn ($id) => (string) $id);
+
+        $courseIds = $directCourseIds->merge($linkedCourseIds)->unique()->values();
+        if ($courseIds->isEmpty()) {
+            return collect();
+        }
+
+        return Product::query()
+            ->where('tenant_id', $tenantId)
+            ->where('products.type', Product::TYPE_AREA_MEMBROS)
+            ->where('products.is_active', true)
+            ->whereIn('products.id', $courseIds)
             ->orderBy('products.name')
             ->get(['products.id', 'products.name', 'products.slug', 'products.checkout_slug', 'products.description', 'products.image'])
             ->map(function (Product $product) use ($storage, $progressService, $student) {

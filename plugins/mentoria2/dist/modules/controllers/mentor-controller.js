@@ -2778,6 +2778,7 @@ export function handleMentorAction({
 
     const accessMode = document.querySelector('input[name="m2-prod-access-mode"]:checked')?.value || 'full';
     const contestIds = Array.from(document.querySelectorAll('input[name="m2-prod-contest"]:checked')).map(el => el.value);
+    const getfyCourseIds = Array.from(document.querySelectorAll('input[name="m2-prod-getfy-course"]:checked')).map(el => el.value);
     const cohortId = document.getElementById('m2-prod-cohort')?.value || null;
     const autoBonus7d = Boolean(document.getElementById('m2-prod-auto-bonus-7d')?.checked);
     const aiEnabled = Boolean(document.getElementById('m2-prod-ai-enabled')?.checked);
@@ -2803,6 +2804,7 @@ export function handleMentorAction({
       settings: {
         access_mode: accessMode,
         contest_ids: contestIds,
+        getfy_course_ids: getfyCourseIds,
         cohort_id: cohortId,
         auto_bonus_7d: autoBonus7d,
         ai_enabled: aiEnabled,

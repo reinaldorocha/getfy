@@ -6,6 +6,7 @@ use App\Models\MemberModule;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class UserProductAccessService
 {
@@ -28,7 +29,22 @@ class UserProductAccessService
     {
         $candidates = $this->productIdCandidates($productId);
 
-        return $user->products()->whereIn('products.id', $candidates)->exists();
+        if ($user->products()->whereIn('products.id', $candidates)->exists()) {
+            return true;
+        }
+
+        $product = Product::query()->whereIn('id', $candidates)->first();
+
+        return $product ? $this->hasMentoriaCourseGrant($user, $product) : false;
+    }
+
+    public function hasMentoriaCourseGrant(User $user, Product $course): bool
+    {
+        if ($course->type !== Product::TYPE_AREA_MEMBROS || ! $course->is_active) {
+            return false;
+        }
+
+        return in_array((string) $course->id, $this->mentoriaGrantedCourseIds($user, (int) $course->tenant_id), true);
     }
 
     /**
@@ -44,7 +60,71 @@ class UserProductAccessService
             }
         }
 
+        foreach ($this->mentoriaGrantedCourseIds($user) as $id) {
+            $set[(string) $id] = true;
+            if (is_numeric($id)) {
+                $set[(int) $id] = true;
+            }
+        }
+
         return $set;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function mentoriaGrantedCourseIds(User $user, ?int $tenantId = null): array
+    {
+        if (! Schema::hasTable('mentoria2_products')) {
+            return [];
+        }
+
+        $query = DB::table('product_user')
+            ->join('mentoria2_products as mp', 'mp.product_id', '=', 'product_user.product_id')
+            ->join('products as source', 'source.id', '=', 'product_user.product_id')
+            ->where('product_user.user_id', $user->id)
+            ->where('mp.is_active', true)
+            ->where('source.is_active', true)
+            ->whereColumn('source.tenant_id', 'mp.tenant_id')
+            ->select('mp.tenant_id', 'mp.settings');
+
+        if ($tenantId !== null) {
+            $query->where('mp.tenant_id', $tenantId);
+        }
+
+        $courseIdsByTenant = [];
+        foreach ($query->get() as $row) {
+            $settings = json_decode((string) ($row->settings ?? ''), true);
+            if (! is_array($settings) || empty($settings['mentoria2_explicitly_enabled'])) {
+                continue;
+            }
+
+            $selectedCourseIds = $settings['getfy_course_ids'] ?? [];
+            if (! is_array($selectedCourseIds)) {
+                continue;
+            }
+
+            $tenantKey = (int) $row->tenant_id;
+            foreach ($selectedCourseIds as $courseId) {
+                if ((is_string($courseId) || is_int($courseId)) && trim((string) $courseId) !== '') {
+                    $courseIdsByTenant[$tenantKey][] = (string) $courseId;
+                }
+            }
+        }
+
+        $grantedIds = [];
+        foreach ($courseIdsByTenant as $sourceTenantId => $courseIds) {
+            $grantedIds = array_merge($grantedIds, Product::query()
+                ->where('tenant_id', $sourceTenantId)
+                ->where('type', Product::TYPE_AREA_MEMBROS)
+                ->where('is_active', true)
+                ->whereIn('id', array_values(array_unique($courseIds)))
+                ->pluck('id')
+                ->map(fn ($id) => (string) $id)
+                ->all());
+        }
+
+        return array_values(array_unique($grantedIds));
     }
 
     public function hasOwnedProductId(array $ownedSet, string|int|null $productId): bool

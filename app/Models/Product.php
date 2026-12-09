@@ -912,7 +912,7 @@ class Product extends Model
             return app(\App\Services\SubscriptionAccessService::class)->userHasSubscriptionAccess($user, $this);
         }
 
-        return $this->users()->where('user_id', $user->id)->exists();
+        return app(\App\Services\UserProductAccessService::class)->userOwnsProduct($user, $this->id);
     }
 
     /**

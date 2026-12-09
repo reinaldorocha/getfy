@@ -19,6 +19,10 @@ class SubscriptionAccessService
             return $product->hasMemberAreaAccess($user);
         }
 
+        if (app(UserProductAccessService::class)->hasMentoriaCourseGrant($user, $product)) {
+            return true;
+        }
+
         $subscription = Subscription::query()
             ->where('user_id', $user->id)
             ->where('product_id', $product->id)
