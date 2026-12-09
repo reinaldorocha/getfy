@@ -13,29 +13,29 @@ import {
   hydrateDataFromPayload,
   getAnnouncements,
   saveAnnouncements
-} from './core.js?v=6ba8518c4b84';
-import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=6ba8518c4b84';
-import { getFilteredStudyQuestions } from './study.js?v=6ba8518c4b84';
-import { renderAudienceSelector } from './shell.js?v=6ba8518c4b84';
-import { exportDiagrammedPdf } from './curriculum.js?v=6ba8518c4b84';
-import { handleNavigationEvent } from './controllers/navigation-controller.js?v=6ba8518c4b84';
-import { handleRadarAction } from './controllers/radar-controller.js?v=6ba8518c4b84';
-import { handlePlanningAction } from './controllers/planning-controller.js?v=6ba8518c4b84';
-import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=6ba8518c4b84';
-import { handlePracticeAction } from './controllers/practice-controller.js?v=6ba8518c4b84';
-import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=6ba8518c4b84';
-import { handleResourcesAction } from './controllers/resources-controller.js?v=6ba8518c4b84';
-import { handleAssessmentAction } from './controllers/assessment-controller.js?v=6ba8518c4b84';
-import { handleEssayAction } from './controllers/essay-controller.js?v=6ba8518c4b84';
-import { handleAiAction } from './controllers/ai-controller.js?v=6ba8518c4b84';
+} from './core.js?v=bff511cc5eb7';
+import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=bff511cc5eb7';
+import { getFilteredStudyQuestions } from './study.js?v=bff511cc5eb7';
+import { renderAudienceSelector } from './shell.js?v=bff511cc5eb7';
+import { exportDiagrammedPdf } from './curriculum.js?v=bff511cc5eb7';
+import { handleNavigationEvent } from './controllers/navigation-controller.js?v=bff511cc5eb7';
+import { handleRadarAction } from './controllers/radar-controller.js?v=bff511cc5eb7';
+import { handlePlanningAction } from './controllers/planning-controller.js?v=bff511cc5eb7';
+import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=bff511cc5eb7';
+import { handlePracticeAction } from './controllers/practice-controller.js?v=bff511cc5eb7';
+import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=bff511cc5eb7';
+import { handleResourcesAction } from './controllers/resources-controller.js?v=bff511cc5eb7';
+import { handleAssessmentAction } from './controllers/assessment-controller.js?v=bff511cc5eb7';
+import { handleEssayAction } from './controllers/essay-controller.js?v=bff511cc5eb7';
+import { handleAiAction } from './controllers/ai-controller.js?v=bff511cc5eb7';
 import {
   handleMentorAction,
   handleMentorChange,
   handleMentorInput,
   updateAudienceDOM
-} from './controllers/mentor-controller.js?v=6ba8518c4b84';
-import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=6ba8518c4b84';
-import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=6ba8518c4b84';
+} from './controllers/mentor-controller.js?v=bff511cc5eb7';
+import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=bff511cc5eb7';
+import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=bff511cc5eb7';
 
 function planningBase() {
   const tenantId = state.tenantId || 1;
@@ -122,7 +122,7 @@ function planConfiguration(draft) {
     affinity[subjectId] = level === 'iniciante' ? 30 : level === 'avancado' ? 90 : 60;
     priorities[subjectId] = level === 'iniciante' ? 'alta' : level === 'avancado' ? 'baixa' : 'media';
   });
-  return {
+  const configuration = {
     tipo: draft.mode,
     horas: draft.hours,
     minutosTopico: draft.minutes,
@@ -134,6 +134,15 @@ function planConfiguration(draft) {
     materiaAfinidade: affinity,
     materiaPrioridades: priorities,
   };
+  const contest = (window.M2Data.contests || []).find(item => String(item.id) === String(draft.contestId));
+  const fixedDays = Number(contest?.fixed_days_duration || contest?.fixedDaysDuration || 0);
+  if ((contest?.allowed_schedule_mode || contest?.allowedScheduleMode) === 'fixed_days' && fixedDays > 0) {
+    configuration.schedule_mode = 'fixed_days';
+    configuration.allowed_schedule_mode = 'fixed_days';
+    configuration.fixed_days = fixedDays;
+    configuration.dias_corridos = fixedDays;
+  }
+  return configuration;
 }
 
 function setNoteSaveStatus(status) {
@@ -366,7 +375,7 @@ export function setupEvents() {
     else if (action === 'logout') {
       const form = document.createElement('form');
       form.method = 'POST';
-      form.action = '/logout';
+      form.action = actionBtn.dataset.logoutUrl || '/logout';
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
       if (csrfToken) {
         const tokenInput = document.createElement('input');

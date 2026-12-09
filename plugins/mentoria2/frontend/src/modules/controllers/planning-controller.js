@@ -140,6 +140,12 @@ export function handlePlanningAction({
     api(`${planningBase()}/active-contest`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId }) })
       .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ settings: { availability_by_contest: availabilityByContest, study_plan: configuration } }) }))
       .then(() => api(`${planningBase()}/schedules/generate`, { method: 'POST', body: JSON.stringify({ contest_id: draft.contestId, mode: draft.mode, configuration }) }))
+      .then(result => {
+        if (!Number(result?.items)) {
+          throw new Error('O edital não tem tópicos ativos para gerar o planejamento. Peça ao mentor para conferir o conteúdo do edital.');
+        }
+        return result;
+      })
       .then(() => api(`${planningBase()}/preferences`, { method: 'PATCH', body: JSON.stringify({ tour_completed: true, settings: { onboarded_contest_ids: onboardedContestIds } }) }))
       .then(() => api(`${planningBase()}/data?contest_id=${encodeURIComponent(draft.contestId)}`))
       .then(payload => {
@@ -164,10 +170,10 @@ export function handlePlanningAction({
         if (state.onboardingPendingContestId) return;
         showToast('Plano de estudos gerado com sucesso.', 'success');
       })
-      .catch(() => {
+      .catch(error => {
         state.planGenerating = false;
         render();
-        showToast('Nao foi possivel gerar o cronograma.', 'error');
+        showToast(error?.message || 'Nao foi possivel gerar o cronograma.', 'error');
       });
     return true;
   }

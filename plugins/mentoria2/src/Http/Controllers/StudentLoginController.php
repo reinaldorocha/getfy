@@ -157,4 +157,13 @@ class StudentLoginController extends Controller
 
         return redirect()->to('/mentoria2-estudos/'.$tenant.'/login')->with('status', 'Senha alterada. Entre novamente com sua nova senha.');
     }
+
+    public function logout(Request $request, int $tenant): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->to('/mentoria2-estudos/'.$tenant.'/login');
+    }
 }

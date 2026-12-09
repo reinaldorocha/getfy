@@ -122,7 +122,7 @@ function planConfiguration(draft) {
     affinity[subjectId] = level === 'iniciante' ? 30 : level === 'avancado' ? 90 : 60;
     priorities[subjectId] = level === 'iniciante' ? 'alta' : level === 'avancado' ? 'baixa' : 'media';
   });
-  return {
+  const configuration = {
     tipo: draft.mode,
     horas: draft.hours,
     minutosTopico: draft.minutes,
@@ -134,6 +134,15 @@ function planConfiguration(draft) {
     materiaAfinidade: affinity,
     materiaPrioridades: priorities,
   };
+  const contest = (window.M2Data.contests || []).find(item => String(item.id) === String(draft.contestId));
+  const fixedDays = Number(contest?.fixed_days_duration || contest?.fixedDaysDuration || 0);
+  if ((contest?.allowed_schedule_mode || contest?.allowedScheduleMode) === 'fixed_days' && fixedDays > 0) {
+    configuration.schedule_mode = 'fixed_days';
+    configuration.allowed_schedule_mode = 'fixed_days';
+    configuration.fixed_days = fixedDays;
+    configuration.dias_corridos = fixedDays;
+  }
+  return configuration;
 }
 
 function setNoteSaveStatus(status) {
@@ -366,7 +375,7 @@ export function setupEvents() {
     else if (action === 'logout') {
       const form = document.createElement('form');
       form.method = 'POST';
-      form.action = '/logout';
+      form.action = actionBtn.dataset.logoutUrl || '/logout';
       const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
       if (csrfToken) {
         const tokenInput = document.createElement('input');

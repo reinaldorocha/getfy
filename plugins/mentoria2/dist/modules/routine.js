@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=6ba8518c4b84';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=6ba8518c4b84';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=bff511cc5eb7';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=bff511cc5eb7';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -69,7 +69,11 @@ function planDraft() {
   const canUseSmartCycle = (window.M2Data.capabilities || []).includes('cronograma_inteligente');
   const contestId = state.onboardingPendingContestId || state.contestId || '';
   const savedHours = window.M2Data.availabilityByContest?.[contestId];
-  state.planDraft = { contestId, mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours: savedHours && typeof savedHours === 'object' ? { ...savedHours } : { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }, minutes: 60, maxTopics: 0, repetitions: 1, goal: 80, levels, selected };
+  const dayKeys = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
+  const hours = savedHours && typeof savedHours === 'object'
+    ? Object.fromEntries(dayKeys.map(day => [day, Number(savedHours[day]) || 0]))
+    : { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 };
+  state.planDraft = { contestId, mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours, minutes: 60, maxTopics: 0, repetitions: 1, goal: 80, levels, selected };
   return state.planDraft;
 }
 
@@ -386,6 +390,12 @@ export function viewOnboarding() {
                 <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Disponibilidade semanal</span>
                 <strong style="color:var(--text-main);">${total}h por semana</strong>
               </div>
+              ${selectedContest?.allowed_schedule_mode === 'fixed_days' && Number(selectedContest?.fixed_days_duration) > 0 ? `
+                <div class="m2-card" style="padding:16px;">
+                  <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">DuraÃ§Ã£o do planejamento</span>
+                  <strong style="color:var(--text-main);">${Number(selectedContest.fixed_days_duration)} dias corridos</strong>
+                </div>
+              ` : ''}
             </div>
 
             ${state.planGenerating ? `

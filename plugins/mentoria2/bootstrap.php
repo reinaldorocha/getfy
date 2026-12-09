@@ -88,6 +88,8 @@ return static function (): void {
             ->prefix('mentoria2-estudos')
             ->name('mentoria2.student.')
             ->group(function (): void {
+                Route::post('/{tenant}/logout', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'logout'])
+                    ->whereNumber('tenant')->middleware(['auth', 'role:aluno'])->name('logout');
                 Route::get('/{tenant}', [\Plugins\Mentoria2\Http\Controllers\StudentController::class, 'index'])
                     ->whereNumber('tenant')->name('index');
                 Route::get('/{tenant}/login', [\Plugins\Mentoria2\Http\Controllers\StudentLoginController::class, 'showLogin'])

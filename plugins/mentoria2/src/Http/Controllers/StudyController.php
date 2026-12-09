@@ -954,6 +954,14 @@ class StudyController extends Controller
             $configuration['generated_with_ai'] = false;
         }
 
+        if ($studentRequest && $items === []) {
+            return response()->json([
+                'ok' => false,
+                'error' => 'empty_schedule',
+                'message' => 'Nenhum tópico elegível foi encontrado para montar seu planejamento. Peça ao mentor para conferir se o edital tem matérias e tópicos ativos.',
+            ], 422);
+        }
+
         $request->merge([
             'contest_id' => $data['contest_id'],
             'type' => in_array($mode, ['ciclo', 'ciclo_inteligente'], true) ? 'ciclo_inteligente' : 'agendado',

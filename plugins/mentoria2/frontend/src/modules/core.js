@@ -1071,6 +1071,10 @@ export function toggleTheme() {
 }
 
 export function navigate(screenName, newMode = null) {
+  if (state.mode === 'student' && state.onboardingPendingContestId && screenName !== 'onboarding') {
+    screenName = 'onboarding';
+    newMode = null;
+  }
   if (newMode) {
     state.mode = newMode;
   } else if (screenName.startsWith('mentor-')) {

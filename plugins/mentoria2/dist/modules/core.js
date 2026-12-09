@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=6ba8518c4b84';
-import { M2Data } from '../m2-data.js?v=6ba8518c4b84';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=6ba8518c4b84';
-import { createMentoriaContext } from '../app/context.js?v=6ba8518c4b84';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=6ba8518c4b84';
+import { icon as renderIconSvg } from '../m2-icons.js?v=bff511cc5eb7';
+import { M2Data } from '../m2-data.js?v=bff511cc5eb7';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=bff511cc5eb7';
+import { createMentoriaContext } from '../app/context.js?v=bff511cc5eb7';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=bff511cc5eb7';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;
@@ -1071,6 +1071,10 @@ export function toggleTheme() {
 }
 
 export function navigate(screenName, newMode = null) {
+  if (state.mode === 'student' && state.onboardingPendingContestId && screenName !== 'onboarding') {
+    screenName = 'onboarding';
+    newMode = null;
+  }
   if (newMode) {
     state.mode = newMode;
   } else if (screenName.startsWith('mentor-')) {
