@@ -1,23 +1,47 @@
-import { Mentoria2Index } from './admin.js?v=4a0bbacead12';
-import { Mentoria2Student } from './student.js?v=4a0bbacead12';
-import { Mentoria2CourseBuilder, Mentoria2LessonExercises } from './course.js?v=4a0bbacead12';
+import { Mentoria2Index } from './admin.js?v=082c9a9c1561';
+import { Mentoria2Student } from './student.js?v=082c9a9c1561';
+import { Mentoria2CourseBuilder, Mentoria2LessonExercises } from './course.js?v=082c9a9c1561';
 
 const styleId = 'mentoria2-plugin-style';
 
-if (typeof document !== 'undefined') {
-    const stylesheetHref = new URL('./plugin-ui.css?v=4a0bbacead12', import.meta.url).href;
-    const link = document.getElementById(styleId) || document.createElement('link');
+function syncPluginStylesheet(component = null) {
+    const app = document.getElementById('app');
+    let currentComponent = component;
+    if (!currentComponent && app?.dataset.page) {
+        try {
+            currentComponent = JSON.parse(app.dataset.page).component;
+        } catch (_) {}
+    }
+
+    // The plugin bundle also runs for member area render zones, but its panel CSS has global selectors.
+    const isMemberArea = typeof currentComponent === 'string' && currentComponent.startsWith('MemberAreaApp/');
+    const shouldLoadStylesheet = document.documentElement.classList.contains('panel-app') && !isMemberArea;
+    const existingLink = document.getElementById(styleId);
+
+    if (!shouldLoadStylesheet) {
+        existingLink?.remove();
+        return;
+    }
+
+    const stylesheetHref = new URL('./plugin-ui.css?v=082c9a9c1561', import.meta.url).href;
+    const link = existingLink || document.createElement('link');
     link.id = styleId;
     link.rel = 'stylesheet';
 
-    // Atualiza um link deixado por um bundle anterior: os assets do plugin
-    // s?o versionados a cada build e n?o devem manter CSS antigo em mem?ria.
+    // Refresh the URL when a newer plugin bundle is loaded.
     if (link.href !== stylesheetHref) {
         link.href = stylesheetHref;
     }
     if (!link.parentNode) {
         document.head.appendChild(link);
     }
+}
+
+if (typeof document !== 'undefined') {
+    syncPluginStylesheet();
+    window.addEventListener('inertia:navigate', (event) => {
+        syncPluginStylesheet(event.detail?.page?.component ?? null);
+    });
 }
 
 window.__GETFY_PLUGIN_UI__ = window.__GETFY_PLUGIN_UI__ || {};
