@@ -30,65 +30,7 @@ class QuestionController extends Controller
         $tenantId = $this->access->tenantId($actor);
         $perPage = min(max((int) $request->query('per_page', 25), 5), 100);
 
-        $query = DB::table('mentoria2_question_bank')
-            ->where('tenant_id', $tenantId)
-            ->where('is_active', true);
-
-        if ($request->filled('subject')) {
-            $query->where('subject', $request->query('subject'));
-        }
-        if ($request->filled('topic')) {
-            $query->where('topic', $request->query('topic'));
-        }
-        if ($request->filled('subtopic')) {
-            $query->where('subtopic', $request->query('subtopic'));
-        }
-        if ($request->filled('topics') || $request->filled('subtopics')) {
-            $topics = array_values(array_filter(array_map('trim', is_array($request->query('topics')) ? $request->query('topics') : explode(',', (string) $request->query('topics', '')))));
-            $subtopics = array_values(array_filter(array_map('trim', is_array($request->query('subtopics')) ? $request->query('subtopics') : explode(',', (string) $request->query('subtopics', '')))));
-            $query->where(function ($sub) use ($topics, $subtopics): void {
-                if ($topics !== []) {
-                    $sub->whereIn('topic', $topics);
-                }
-                if ($subtopics !== []) {
-                    $sub->orWhereIn('subtopic', $subtopics);
-                }
-            });
-        }
-        if ($request->filled('difficulty')) {
-            $query->where('difficulty', $request->query('difficulty'));
-        }
-        if ($request->filled('board')) {
-            $query->where('board', $request->query('board'));
-        }
-        if ($request->filled('format')) {
-            $format = $request->query('format');
-            if ($format === 'certo_errado') {
-                $query->where(function ($sub) {
-                    $sub->where('type', 'certo_errado')
-                        ->orWhereRaw('JSON_LENGTH(alternatives) = 2');
-                });
-            } elseif ($format === '4_alternativas') {
-                $query->where('type', 'multipla_escolha')
-                    ->whereRaw('JSON_LENGTH(alternatives) = 4');
-            } elseif ($format === '5_alternativas') {
-                $query->where('type', 'multipla_escolha')
-                    ->whereRaw('JSON_LENGTH(alternatives) = 5');
-            }
-        }
-        if ($request->filled('content_status')) {
-            $query->where('content_status', $request->query('content_status'));
-        }
-        if ($request->filled('search')) {
-            $search = '%'.$request->query('search').'%';
-            $query->where(function ($sub) use ($search) {
-                $sub->where('prompt', 'like', $search)
-                    ->orWhere('subject', 'like', $search)
-                    ->orWhere('topic', 'like', $search)
-                    ->orWhere('subtopic', 'like', $search)
-                    ->orWhere('board', 'like', $search);
-            });
-        }
+        $query = $this->filteredQuestionsQuery($tenantId, $request->query());
 
         $paginated = $query->latest('created_at')->paginate($perPage);
         $questionIds = collect($paginated->items())->pluck('id')->all();
@@ -532,13 +474,57 @@ class QuestionController extends Controller
     public function bulkDestroy(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'ids' => ['required', 'array', 'min:1'],
+            'ids' => ['sometimes', 'array', 'min:1'],
             'ids.*' => ['required', 'string'],
+            'select_all' => ['sometimes', 'boolean'],
+            'excluded_ids' => ['sometimes', 'array'],
+            'excluded_ids.*' => ['required', 'string'],
+            'filters' => ['sometimes', 'array'],
         ]);
 
         $actor = $request->user();
         $tenantId = $this->access->tenantId($actor);
-        $ids = array_values(array_unique(array_filter($data['ids'], 'is_string')));
+        if (($data['select_all'] ?? false) === true) {
+            $filters = $data['filters'] ?? [];
+            $excludedIds = array_values(array_unique(array_filter($data['excluded_ids'] ?? [], 'is_string')));
+            $query = $this->filteredQuestionsQuery($tenantId, $filters);
+            if ($excludedIds !== []) {
+                $query->whereNotIn('id', $excludedIds);
+            }
+
+            $deleted = 0;
+            DB::transaction(function () use ($query, $tenantId, $actor, &$deleted): void {
+                $query->orderBy('id')->chunkById(500, function ($questions) use ($tenantId, $actor, &$deleted): void {
+                    $ids = $questions->pluck('id')->all();
+                    if ($ids === []) {
+                        return;
+                    }
+
+                    DB::table('mentoria2_question_bank')
+                        ->where('tenant_id', $tenantId)
+                        ->whereIn('id', $ids)
+                        ->where('is_active', true)
+                        ->update(['is_active' => false, 'updated_at' => now()]);
+                    DB::table('mentoria2_content_targets')
+                        ->where('tenant_id', $tenantId)
+                        ->where('content_type', 'question')
+                        ->whereIn('content_id', $ids)
+                        ->delete();
+                    $deleted += count($ids);
+                });
+
+                if ($deleted > 0) {
+                    $this->audit->record($tenantId, $actor, 'questions.bulk_disabled', 'question', null, null, [
+                        'count' => $deleted,
+                        'selection' => 'all_matching_filters',
+                    ]);
+                }
+            });
+
+            return response()->json(['ok' => true, 'deleted' => $deleted]);
+        }
+
+        $ids = array_values(array_unique(array_filter($data['ids'] ?? [], 'is_string')));
 
         if ($ids === []) {
             return response()->json(['message' => 'Nenhuma questão válida informada.'], 422);
@@ -574,6 +560,69 @@ class QuestionController extends Controller
             'deleted' => count($validIds),
             'ids' => $validIds,
         ]);
+    }
+
+    private function filteredQuestionsQuery(int $tenantId, array $filters)
+    {
+        $query = DB::table('mentoria2_question_bank')
+            ->where('tenant_id', $tenantId)
+            ->where('is_active', true);
+
+        foreach (['subject', 'topic', 'subtopic', 'difficulty', 'board', 'content_status'] as $filter) {
+            $value = $filters[$filter] ?? null;
+            if (is_scalar($value) && trim((string) $value) !== '') {
+                $query->where($filter, trim((string) $value));
+            }
+        }
+
+        foreach (['topics', 'subtopics'] as $filter) {
+            $value = $filters[$filter] ?? [];
+            $values = is_array($value) ? $value : explode(',', (string) $value);
+            $filters[$filter] = array_values(array_filter(array_map(
+                static fn ($item): string => is_scalar($item) ? trim((string) $item) : '',
+                $values
+            ), static fn (string $item): bool => $item !== ''));
+        }
+        $topics = $filters['topics'];
+        $subtopics = $filters['subtopics'];
+        if ($topics !== [] || $subtopics !== []) {
+            $query->where(function ($sub) use ($topics, $subtopics): void {
+                if ($topics !== []) {
+                    $sub->whereIn('topic', $topics);
+                }
+                if ($subtopics !== []) {
+                    $sub->orWhereIn('subtopic', $subtopics);
+                }
+            });
+        }
+
+        $format = $filters['format'] ?? null;
+        if ($format === 'certo_errado') {
+            $query->where(function ($sub) {
+                $sub->where('type', 'certo_errado')
+                    ->orWhereRaw('JSON_LENGTH(alternatives) = 2');
+            });
+        } elseif ($format === '4_alternativas') {
+            $query->where('type', 'multipla_escolha')
+                ->whereRaw('JSON_LENGTH(alternatives) = 4');
+        } elseif ($format === '5_alternativas') {
+            $query->where('type', 'multipla_escolha')
+                ->whereRaw('JSON_LENGTH(alternatives) = 5');
+        }
+
+        $search = $filters['search'] ?? '';
+        if (is_scalar($search) && trim((string) $search) !== '') {
+            $search = '%'.trim((string) $search).'%';
+            $query->where(function ($sub) use ($search) {
+                $sub->where('prompt', 'like', $search)
+                    ->orWhere('subject', 'like', $search)
+                    ->orWhere('topic', 'like', $search)
+                    ->orWhere('subtopic', 'like', $search)
+                    ->orWhere('board', 'like', $search);
+            });
+        }
+
+        return $query;
     }
 
     public function answerStudentQuestion(Request $request, int $tenant, string $question): JsonResponse

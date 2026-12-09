@@ -1,5 +1,5 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=fd9c16675005';
-import { renderAudienceBadge } from './shell.js?v=fd9c16675005';
+import { state, icon, escapeHtml, plainTextWithBreaks, getAnnouncements } from './core.js?v=4a0bbacead12';
+import { renderAudienceBadge } from './shell.js?v=4a0bbacead12';
 
 function mentorPagination(screen) {
   const meta = window.M2Data.mentorListState?.[screen]?.meta;
@@ -1010,6 +1010,11 @@ export function viewMentorQuestions() {
     const filterState = window.M2Data.mentorListState?.['mentor-questions']?.filters || {};
     const meta = window.M2Data.mentorListState?.['mentor-questions']?.meta;
     const questionSubjects = [...new Set(qList.map(q => (q.subject || q.subjectName || '').trim()).filter(Boolean))].sort();
+    const allMatchingSelected = state.selectAllFilteredQuestions === true;
+    const excludedQuestionIds = state.excludedSelectedQuestionIds || [];
+    const selectedQuestionCount = allMatchingSelected
+      ? Math.max(0, Number(meta?.total || 0) - excludedQuestionIds.length)
+      : (state.selectedQuestions || []).length;
 
     return `
       <div class="m2-content">
@@ -1092,6 +1097,14 @@ export function viewMentorQuestions() {
           </div>
         </div>
 
+        ${Number(meta?.total || 0) > 0 ? `
+          <div style="display:flex; justify-content:flex-end; margin:-4px 0 12px;">
+            <button type="button" class="m2-btn m2-btn-secondary m2-btn-sm" data-action="toggle-all-filtered-questions">
+              ${icon(allMatchingSelected ? 'check-square' : 'layers', 14)} ${allMatchingSelected ? `Todas as ${selectedQuestionCount} questões selecionadas` : `Selecionar todas as ${meta.total} questões (todas as páginas)`}
+            </button>
+          </div>
+        ` : ''}
+
         <!-- Tabela das Questões Cadastradas -->
         <div class="m2-card">
           <div class="m2-card-header">
@@ -1103,7 +1116,7 @@ export function viewMentorQuestions() {
             <table class="m2-table">
               <thead>
                 <tr>
-                  <th style="width:36px;"><input type="checkbox" id="m2-select-all-questions" data-action="toggle-all-questions" title="Selecionar Todas"></th>
+                  <th style="width:36px;"><input type="checkbox" id="m2-select-all-questions" data-action="toggle-all-questions" title="Selecionar página atual" ${qList.length > 0 && qList.every(q => allMatchingSelected ? !excludedQuestionIds.includes(String(q.id)) : (state.selectedQuestions || []).includes(String(q.id))) ? 'checked' : ''}></th>
                   <th>Código</th>
                   <th>Disciplina / Assunto</th>
                   <th>Enunciado Resumido</th>
@@ -1123,7 +1136,7 @@ export function viewMentorQuestions() {
                   </tr>
                 ` : qList.map((q, idx) => `
                   <tr>
-                    <td><input type="checkbox" class="m2-question-checkbox" value="${q.id}" data-action="toggle-question-select" ${(state.selectedQuestions || []).includes(String(q.id)) ? 'checked' : ''}></td>
+                    <td><input type="checkbox" class="m2-question-checkbox" value="${q.id}" data-action="toggle-question-select" ${(allMatchingSelected ? !excludedQuestionIds.includes(String(q.id)) : (state.selectedQuestions || []).includes(String(q.id))) ? 'checked' : ''}></td>
                     <td><strong>#${Number(q.id) || q.id}</strong></td>
                     <td>
                       <strong style="color:var(--text-main); display:block;">${escapeHtml(q.subjectName || q.subject || 'Geral')}</strong>
@@ -1158,10 +1171,10 @@ export function viewMentorQuestions() {
             </table>
           </div>
         </div>
-        ${(state.selectedQuestions && state.selectedQuestions.length > 0) ? `
+        ${selectedQuestionCount > 0 ? `
           <div style="position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--bg-card); border:1px solid var(--border-color); box-shadow:0 12px 36px rgba(0,0,0,0.4); padding:10px 20px; border-radius:999px; display:flex; align-items:center; gap:16px; z-index:1000;">
             <span style="font-size:13px; color:var(--text-main); font-weight:600;">
-              ${icon('check-square', 16, 'text-teal')} <strong>${state.selectedQuestions.length}</strong> questões selecionadas
+              ${icon('check-square', 16, 'text-teal')} <strong>${selectedQuestionCount}</strong> questões selecionadas
             </span>
             <button type="button" class="m2-btn m2-btn-sm" style="background:var(--accent-rose); color:#fff;" data-action="bulk-delete-questions">
               ${icon('trash', 14)} Excluir Selecionadas

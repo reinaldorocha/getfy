@@ -2035,23 +2035,58 @@ export function handleMentorAction({
 
   if (action === 'toggle-question-select') {
     const qId = String(actionBtn.value || actionBtn.dataset.id);
-    state.selectedQuestions = state.selectedQuestions || [];
-    if (state.selectedQuestions.includes(qId)) {
-      state.selectedQuestions = state.selectedQuestions.filter(id => id !== qId);
+    if (state.selectAllFilteredQuestions) {
+      state.excludedSelectedQuestionIds = state.excludedSelectedQuestionIds || [];
+      if (state.excludedSelectedQuestionIds.includes(qId)) {
+        state.excludedSelectedQuestionIds = state.excludedSelectedQuestionIds.filter(id => id !== qId);
+      } else {
+        state.excludedSelectedQuestionIds.push(qId);
+      }
     } else {
-      state.selectedQuestions.push(qId);
+      state.selectedQuestions = state.selectedQuestions || [];
+      if (state.selectedQuestions.includes(qId)) {
+        state.selectedQuestions = state.selectedQuestions.filter(id => id !== qId);
+      } else {
+        state.selectedQuestions.push(qId);
+      }
     }
     render();
     return true;
   }
 
   if (action === 'toggle-all-questions') {
-    state.selectedQuestions = state.selectedQuestions || [];
     const allIds = (window.M2Data.questions || []).map(q => String(q.id));
-    if (state.selectedQuestions.length === allIds.length && allIds.length > 0) {
+    if (state.selectAllFilteredQuestions) {
+      state.excludedSelectedQuestionIds = state.excludedSelectedQuestionIds || [];
+      const pageIsSelected = allIds.every(id => !state.excludedSelectedQuestionIds.includes(id));
+      if (pageIsSelected) {
+        state.excludedSelectedQuestionIds = [...new Set([...state.excludedSelectedQuestionIds, ...allIds])];
+      } else {
+        const pageIds = new Set(allIds);
+        state.excludedSelectedQuestionIds = state.excludedSelectedQuestionIds.filter(id => !pageIds.has(id));
+      }
+    } else {
+      state.selectedQuestions = state.selectedQuestions || [];
+      const selected = new Set(state.selectedQuestions);
+      const pageIsSelected = allIds.length > 0 && allIds.every(id => selected.has(id));
+      state.selectedQuestions = pageIsSelected
+        ? state.selectedQuestions.filter(id => !allIds.includes(id))
+        : [...new Set([...state.selectedQuestions, ...allIds])];
+    }
+    render();
+    return true;
+  }
+
+  if (action === 'toggle-all-filtered-questions') {
+    if (state.selectAllFilteredQuestions) {
+      state.selectAllFilteredQuestions = false;
+      state.excludedSelectedQuestionIds = [];
       state.selectedQuestions = [];
     } else {
-      state.selectedQuestions = allIds;
+      state.selectAllFilteredQuestions = true;
+      state.excludedSelectedQuestionIds = [];
+      state.selectedQuestions = [];
+      state.questionSelectionFilters = { ...(window.M2Data.mentorListState?.['mentor-questions']?.filters || {}) };
     }
     render();
     return true;
@@ -2059,18 +2094,23 @@ export function handleMentorAction({
 
   if (action === 'clear-selected-questions') {
     state.selectedQuestions = [];
+    state.selectAllFilteredQuestions = false;
+    state.excludedSelectedQuestionIds = [];
     render();
     return true;
   }
 
   if (action === 'bulk-delete-questions') {
     const ids = state.selectedQuestions || [];
-    if (ids.length === 0) return true;
+    const selectedCount = state.selectAllFilteredQuestions
+      ? Math.max(0, Number(window.M2Data.mentorListState?.['mentor-questions']?.meta?.total || 0) - (state.excludedSelectedQuestionIds || []).length)
+      : ids.length;
+    if (selectedCount === 0) return true;
     state.confirmation = {
       title: 'Excluir Questões em Massa?',
-      message: `Tem certeza que deseja excluir as ${ids.length} questões selecionadas? Esta ação removerá as questões selecionadas permanentemente.`,
+      message: `Tem certeza que deseja excluir as ${selectedCount} questões selecionadas? Esta ação removerá as questões selecionadas permanentemente.`,
       confirmAction: 'confirm-bulk-delete-questions',
-      confirmText: `Excluir ${ids.length} Questões`
+      confirmText: `Excluir ${selectedCount} Questões`
     };
     state.modal = 'confirmation';
     render();
@@ -2079,18 +2119,33 @@ export function handleMentorAction({
 
   if (action === 'confirm-bulk-delete-questions') {
     const ids = state.selectedQuestions || [];
-    if (ids.length === 0) return true;
+    const selectAll = state.selectAllFilteredQuestions === true;
+    if (!selectAll && ids.length === 0) return true;
+    const payload = selectAll
+      ? {
+        select_all: true,
+        excluded_ids: state.excludedSelectedQuestionIds || [],
+        filters: state.questionSelectionFilters || {}
+      }
+      : { ids: ids.map(String) };
     api('/mentoria2/questions/bulk-delete', {
       method: 'POST',
-      body: JSON.stringify({ ids: ids.map(String) })
-    }).then(() => {
+      body: JSON.stringify(payload)
+    }).then(async response => {
       const idsSet = new Set(ids.map(String));
-      window.M2Data.questions = (window.M2Data.questions || []).filter(q => !idsSet.has(String(q.id)));
+      if (selectAll) {
+        await loadMentorResource('mentor-questions', api);
+      } else {
+        window.M2Data.questions = (window.M2Data.questions || []).filter(q => !idsSet.has(String(q.id)));
+      }
       state.selectedQuestions = [];
+      state.selectAllFilteredQuestions = false;
+      state.excludedSelectedQuestionIds = [];
+      state.questionSelectionFilters = {};
       state.modal = null;
       state.confirmation = null;
       render();
-      showToast(`${ids.length} questão(ões) excluída(s) em massa com sucesso!`, 'success');
+      showToast(`${Number(response?.deleted ?? ids.length)} questão(ões) excluída(s) em massa com sucesso!`, 'success');
     }).catch(err => {
       showToast('Erro ao excluir questões em massa.', 'error');
     });
@@ -3164,6 +3219,12 @@ export function handleMentorChange(e, { state, api, render, showToast, loadMento
         )
       )
     );
+    if (screen === 'mentor-questions') {
+      state.selectedQuestions = [];
+      state.selectAllFilteredQuestions = false;
+      state.excludedSelectedQuestionIds = [];
+      state.questionSelectionFilters = {};
+    }
     loadMentorResource(screen, api, 1, { [key]: e.target.value }).then(() => render()).catch(error => showToast('Erro ao filtrar.', 'error'));
     return true;
   }
@@ -3240,6 +3301,12 @@ export function handleMentorInput(e, { state, api, render, showToast, loadMentor
     const key = e.target.dataset.action === 'mentor-filter-folder' ? 'folder' : 'search';
     clearTimeout(window.__m2FilterDebounce);
     window.__m2FilterDebounce = setTimeout(() => {
+      if (screen === 'mentor-questions') {
+        state.selectedQuestions = [];
+        state.selectAllFilteredQuestions = false;
+        state.excludedSelectedQuestionIds = [];
+        state.questionSelectionFilters = {};
+      }
       loadMentorResource(screen, api, 1, { [key]: e.target.value }).then(() => render()).catch(error => showToast('Erro ao filtrar.', 'error'));
     }, 300);
     return true;
