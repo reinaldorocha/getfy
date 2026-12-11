@@ -161,10 +161,14 @@ class WebhookPayloadBuilderTest extends TestCase
             'step' => CheckoutSession::STEP_FORM_STARTED,
             'email' => 'lead@test.com',
             'name' => 'Lead Teste',
+            'phone' => '(11) 98888-7777',
         ]);
 
         $payload = WebhookPayloadBuilder::forCartAbandoned($session);
 
+        // Telefone da sessão vai no payload p/ recuperação no WhatsApp.
+        $this->assertSame('5511988887777', $payload['customer']['phone']);
+        $this->assertSame('5511988887777', $payload['checkout_session']['phone']);
         $this->assertSame($offer->id, $payload['checkout_session']['product_offer_id']);
         $this->assertSame('AbandonOffer1', $payload['offer']['public_id']);
         $this->assertStringContainsString('offer=AbandonOffer1', $payload['checkoutUrl']);

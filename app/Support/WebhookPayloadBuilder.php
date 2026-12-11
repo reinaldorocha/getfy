@@ -135,9 +135,13 @@ class WebhookPayloadBuilder
             $session->checkout_slug ?? $product?->checkout_slug ?? '',
         );
         $tracking = self::trackingFromSession($session);
+        // Telefone da sessão (capturado no checkout quando o campo é
+        // exibido/preenchido): sem ele, integrações de WhatsApp não
+        // conseguem recuperar o carrinho abandonado. Sessões sem telefone
+        // continuam sem o campo (plainCustomerFields omite vazios).
         $customer = WebhookPiiHasher::integrationCustomerPayload(
             $session->email,
-            null,
+            $session->phone,
             null,
             $session->name,
         );
