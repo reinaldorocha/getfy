@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=125a8145ea84';
-import { M2Data } from '../m2-data.js?v=125a8145ea84';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=125a8145ea84';
-import { createMentoriaContext } from '../app/context.js?v=125a8145ea84';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=125a8145ea84';
+import { icon as renderIconSvg } from '../m2-icons.js?v=23eab6aa1c6a';
+import { M2Data } from '../m2-data.js?v=23eab6aa1c6a';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=23eab6aa1c6a';
+import { createMentoriaContext } from '../app/context.js?v=23eab6aa1c6a';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=23eab6aa1c6a';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;

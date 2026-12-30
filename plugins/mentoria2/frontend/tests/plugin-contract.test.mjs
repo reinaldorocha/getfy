@@ -154,3 +154,11 @@ test('saved planning configuration is read back into the modal', () => {
     assert.match(planning, /typeof rawCfg === 'string'/);
     assert.match(shell, /typeof rawCfg === 'string'/);
 });
+
+test('edict coverage cards read the same completed flag as the syllabus page', () => {
+    const routine = source('frontend/src/modules/routine.js');
+    const metrics = source('frontend/src/modules/metrics.js');
+    assert.match(routine, /topics\.filter\(topic => topic\.completed\)/);
+    assert.doesNotMatch(routine, /topic\.status === 'completed'/);
+    assert.match(metrics, /syllabusTopics\.filter\(topic => topic\.completed\)/);
+});
