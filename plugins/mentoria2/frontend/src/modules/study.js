@@ -373,7 +373,7 @@ function renderSubjectStudyView(subject, subjects = []) {
 
   return `
       <div class="m2-content">
-        <!-- Barra Ãšnica Ultracompacta (Substitui os 2 cards antigos, foco total na questão) -->
+        <!-- Barra Única Ultracompacta (Substitui os 2 cards antigos, foco total na questão) -->
         <div class="m2-study-toolbar">
           <!-- Esquerda: Voltar e Matéria Ativa -->
           <div class="m2-study-toolbar__group">
@@ -480,7 +480,7 @@ function renderSubjectStudyView(subject, subjects = []) {
           </div>
         </div>
 
-        <!-- ÁREA DE RESOLUÃ‡ÃƒO DE QUESTÃ•ES COM FEEDBACK IMEDIATO -->
+        <!-- ÁREA DE RESOLUÇÃO DE QUESTÕES COM FEEDBACK IMEDIATO -->
         ${filteredQuestions.length === 0 ? `
           <div class="m2-card" style="text-align:center; padding:48px 24px; align-items:center;">
             <div style="width:54px; height:54px; border-radius:50%; background:var(--bg-card); display:grid; place-items:center; color:var(--text-muted); margin-bottom:12px;">
@@ -532,7 +532,7 @@ function renderSubjectStudyView(subject, subjects = []) {
                   </span>
                   ${q.answered ? `
                     <span class="m2-pill ${q.last_correct ? 'm2-pill-green' : 'm2-pill-rose'}">
-                      Ãšltima: ${q.last_correct ? 'acerto' : 'erro'}
+                      Última: ${q.last_correct ? 'acerto' : 'erro'}
                     </span>
                   ` : ''}
                 </div>

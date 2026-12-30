@@ -149,7 +149,7 @@ class EdictProgressService
                 $reprogrammed = $this->scheduleEngine->reprogram($tenantId, $studentId, $schedule->id);
             } catch (\Throwable $exception) {
                 report($exception);
-                $warning = 'Nao foi possivel atualizar o cronograma agora.';
+                $warning = 'Não foi possível atualizar o cronograma agora.';
             }
         }
 

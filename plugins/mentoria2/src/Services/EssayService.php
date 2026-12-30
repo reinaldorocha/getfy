@@ -323,6 +323,18 @@ Retorne ESTRITAMENTE um objeto JSON no formato:
             throw new \DomainException('A correção analítica por IA está indisponível porque o Member IA não foi configurado pelo mentor.');
         }
 
+        // A client-supplied submission id may only be reused by its owner;
+        // otherwise the upsert below would overwrite (and steal) another
+        // student's submission. Checked before the AI call to avoid cost.
+        if ($submissionId) {
+            $owner = DB::table('mentoria2_essay_submissions')
+                ->where('id', $submissionId)
+                ->first(['tenant_id', 'student_id']);
+            if ($owner && ((int) $owner->tenant_id !== $tenantId || (int) $owner->student_id !== $studentId)) {
+                throw new \DomainException('Submissão de redação não encontrada.');
+            }
+        }
+
         app(\Plugins\Mentoria2\Services\AiUsageService::class)->assertWithinStudentLimit($tenantId, $studentId);
 
         $cleanText = trim($texto);

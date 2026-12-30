@@ -26,13 +26,17 @@ class QuestionReportController extends Controller
             'details' => 'required|string|min:5|max:2000',
         ]);
 
-        $res = $this->reportService->fileReport(
-            $tenant,
-            $request->user(),
-            $question,
-            $validated['reason'],
-            $validated['details']
-        );
+        try {
+            $res = $this->reportService->fileReport(
+                $tenant,
+                $request->user(),
+                $question,
+                $validated['reason'],
+                $validated['details']
+            );
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage()], 404);
+        }
 
         return response()->json($res, 201);
     }

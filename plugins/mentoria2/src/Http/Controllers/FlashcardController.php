@@ -359,7 +359,7 @@ class FlashcardController extends Controller
                 ->all();
 
             if (count($cardIds) !== count($ids)) {
-                throw new NotFoundHttpException('Um ou mais cartÃµes nÃ£o pertencem a este baralho.');
+                throw new NotFoundHttpException('Um ou mais cartões não pertencem a este baralho.');
             }
 
             DB::table('mentoria2_flashcards')
@@ -927,7 +927,7 @@ class FlashcardController extends Controller
         }
 
         if ($back === '') {
-            abort(422, 'O verso do flashcard Ã© obrigatÃ³rio.');
+            abort(422, 'O verso do flashcard é obrigatório.');
         }
     }
 

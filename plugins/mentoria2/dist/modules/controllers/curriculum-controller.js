@@ -120,7 +120,7 @@ export function handleCurriculumAction({ event, action, actionBtn, state, api, r
     const itemType = actionBtn.dataset.itemType === 'subtopico' ? 'subtopico' : 'topico';
     const item = findSyllabusItem(itemId, itemType);
     if (!item) {
-      showToast('Nao foi possivel localizar o item do edital.', 'error');
+      showToast('Não foi possível localizar o item do edital.', 'error');
       return true;
     }
 

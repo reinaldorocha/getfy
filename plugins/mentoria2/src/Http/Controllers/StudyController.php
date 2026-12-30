@@ -59,14 +59,14 @@ class StudyController extends Controller
         [$tenant, $target] = $this->adminStudent($request, $student);
         $schedule = $this->activeSchedule($tenant, $target->id, $request->input('contest_id'));
         if (! $schedule) {
-            throw new NotFoundHttpException('Cronograma ativo nÃ£o encontrado.');
+            throw new NotFoundHttpException('Cronograma ativo não encontrado.');
         }
 
         $data = $request->validate($this->reprogramRules());
         $this->applyReprogramConfiguration($schedule, $data);
-        $count = $this->safeEngineCall(fn () => $this->engine->reprogram($tenant, $target->id, $schedule->id, $data['from_date'] ?? null));
+        $summary = $this->safeEngineCall(fn () => $this->engine->reprogramWithSummary($tenant, $target->id, $schedule->id, $data['from_date'] ?? null));
 
-        return response()->json(['ok' => true, 'reprogrammed' => $count, 'schedule_id' => $schedule->id]);
+        return response()->json(['ok' => true, 'schedule_id' => $schedule->id] + $summary);
     }
 
     public function addScheduleItem(Request $request, int $student, string $schedule): JsonResponse
@@ -121,15 +121,15 @@ class StudyController extends Controller
 
         $schedule = $this->activeSchedule($tenant, $student->id, $request->input('contest_id'));
         if (! $schedule) {
-            throw new NotFoundHttpException('Cronograma ativo nÃ£o encontrado.');
+            throw new NotFoundHttpException('Cronograma ativo não encontrado.');
         }
 
         $data = $request->validate($this->reprogramRules());
         $this->applyReprogramConfiguration($schedule, $data);
 
-        $count = $this->safeEngineCall(fn () => $this->engine->reprogram($tenant, $student->id, $schedule->id, $data['from_date'] ?? null));
+        $summary = $this->safeEngineCall(fn () => $this->engine->reprogramWithSummary($tenant, $student->id, $schedule->id, $data['from_date'] ?? null));
 
-        return response()->json(['ok' => true, 'reprogrammed' => $count, 'schedule_id' => $schedule->id]);
+        return response()->json(['ok' => true, 'schedule_id' => $schedule->id] + $summary);
     }
 
     /** @return array<string, array<int, string>> */
@@ -302,7 +302,7 @@ class StudyController extends Controller
     }
 
     /* -----------------------------------------------------------------
-     | SessÃµes de estudo
+     | Sessões de estudo
      * ----------------------------------------------------------------- */
 
     public function storeSession(Request $request, int $student): JsonResponse
@@ -351,7 +351,7 @@ class StudyController extends Controller
     }
 
     /* -----------------------------------------------------------------
-     | LanÃ§amentos manuais de questÃµes
+     | Lançamentos manuais de questões
      * ----------------------------------------------------------------- */
 
     public function storeQuestionLog(Request $request, int $student): JsonResponse
@@ -400,7 +400,7 @@ class StudyController extends Controller
     }
 
     /* -----------------------------------------------------------------
-     | RevisÃµes
+     | Revisões
      * ----------------------------------------------------------------- */
 
     public function saveReview(Request $request, int $student): JsonResponse
@@ -449,7 +449,7 @@ class StudyController extends Controller
     }
 
     /* -----------------------------------------------------------------
-     | Simulados e configuraÃ§Ã£o de prova
+     | Simulados e configuração de prova
      * ----------------------------------------------------------------- */
 
     public function storeMockExam(Request $request, int $student): JsonResponse
@@ -1049,7 +1049,7 @@ class StudyController extends Controller
         ]);
 
         if (! $canPlan && array_intersect(array_keys($data), ['cycle_position', 'duration_minutes', 'priority', 'position']) !== []) {
-            throw new AccessDeniedHttpException('Sem permissÃ£o para alterar planejamento.');
+            throw new AccessDeniedHttpException('Sem permissão para alterar planejamento.');
         }
 
         $oldStatus = (string) $row->status;
@@ -1205,7 +1205,7 @@ class StudyController extends Controller
         $row = DB::table('mentoria2_study_sessions')
             ->where('tenant_id', $tenant)->where('student_id', $studentId)->where('id', $session)->first();
         if (! $row) {
-            throw new NotFoundHttpException('SessÃ£o de estudo nÃ£o encontrada.');
+            throw new NotFoundHttpException('Sessão de estudo não encontrada.');
         }
 
         $data = $request->validate([
@@ -1239,7 +1239,7 @@ class StudyController extends Controller
             ->update(['is_active' => false, 'updated_at' => now()]);
 
         if ($updated === 0) {
-            throw new NotFoundHttpException('SessÃ£o de estudo nÃ£o encontrada.');
+            throw new NotFoundHttpException('Sessão de estudo não encontrada.');
         }
 
         return response()->json(['ok' => true]);
@@ -1295,7 +1295,7 @@ class StudyController extends Controller
         $row = DB::table('mentoria2_question_logs')
             ->where('tenant_id', $tenant)->where('student_id', $studentId)->where('id', $log)->first();
         if (! $row) {
-            throw new NotFoundHttpException('LanÃ§amento de questÃµes nÃ£o encontrado.');
+            throw new NotFoundHttpException('Lançamento de questões não encontrado.');
         }
 
         $data = $request->validate([
@@ -1332,7 +1332,7 @@ class StudyController extends Controller
             ->update(['is_active' => false, 'updated_at' => now()]);
 
         if ($updated === 0) {
-            throw new NotFoundHttpException('LanÃ§amento de questÃµes nÃ£o encontrado.');
+            throw new NotFoundHttpException('Lançamento de questões não encontrado.');
         }
 
         return response()->json(['ok' => true]);
@@ -1370,7 +1370,7 @@ class StudyController extends Controller
         $current = DB::table('mentoria2_scheduled_reviews')
             ->where('tenant_id', $tenant)->where('student_id', $studentId)->where('id', $review)->first();
         if (! $current) {
-            throw new NotFoundHttpException('RevisÃ£o nÃ£o encontrada.');
+            throw new NotFoundHttpException('Revisão não encontrada.');
         }
 
         $data = $this->validateReview($request, true);
@@ -1418,7 +1418,7 @@ class StudyController extends Controller
             ->update(['is_active' => false, 'updated_at' => now()]);
 
         if ($updated === 0) {
-            throw new NotFoundHttpException('RevisÃ£o nÃ£o encontrada.');
+            throw new NotFoundHttpException('Revisão não encontrada.');
         }
 
         $warning = $this->syncReviewSchedule($tenant, $studentId, (string) ($current?->contest_id ?? ''));
@@ -1468,7 +1468,7 @@ class StudyController extends Controller
         $current = DB::table('mentoria2_mock_exams')
             ->where('tenant_id', $tenant)->where('student_id', $studentId)->where('id', $mock)->first();
         if (! $current) {
-            throw new NotFoundHttpException('Simulado nÃ£o encontrado.');
+            throw new NotFoundHttpException('Simulado não encontrado.');
         }
 
         $data = $this->validateMockExam($request, true);
@@ -1510,7 +1510,7 @@ class StudyController extends Controller
             ->update(['is_active' => false, 'updated_at' => now()]);
 
         if ($updated === 0) {
-            throw new NotFoundHttpException('Simulado nÃ£o encontrado.');
+            throw new NotFoundHttpException('Simulado não encontrado.');
         }
 
         DB::table('mentoria2_mock_exam_subject_results')
@@ -1608,7 +1608,7 @@ class StudyController extends Controller
         $exists = DB::table('mentoria2_notebooks')
             ->where('tenant_id', $tenant)->where('student_id', $studentId)->where('id', $notebook)->exists();
         if (! $exists) {
-            throw new NotFoundHttpException('Caderno nÃ£o encontrado.');
+            throw new NotFoundHttpException('Caderno não encontrado.');
         }
 
         $data = $request->validate([
@@ -1636,7 +1636,7 @@ class StudyController extends Controller
             ->update(['is_active' => false, 'updated_at' => now()]);
 
         if ($updated === 0) {
-            throw new NotFoundHttpException('Caderno nÃ£o encontrado.');
+            throw new NotFoundHttpException('Caderno não encontrado.');
         }
 
         return response()->json(['ok' => true]);
@@ -1760,7 +1760,7 @@ class StudyController extends Controller
 
         $type = $data['type'] ?? null;
         if ($type === 'pendente' && empty($data['link'])) {
-            abort(422, 'Link obrigatÃ³rio para simulado pendente.');
+            abort(422, 'Link obrigatório para simulado pendente.');
         }
 
         return $data;
@@ -1919,7 +1919,7 @@ class StudyController extends Controller
     private function assertReviewContent(int $tenant, int $studentId, array $data): void
     {
         if (empty($data['contest_id']) || empty($data['subject_id'])) {
-            throw new \InvalidArgumentException('Concurso e matÃ©ria sÃ£o obrigatÃ³rios para a revisÃ£o.');
+            throw new \InvalidArgumentException('Concurso e matéria são obrigatórios para a revisão.');
         }
 
         $this->assertStudentContest($tenant, $studentId, $data['contest_id']);
@@ -1938,7 +1938,7 @@ class StudyController extends Controller
             ->where('id', $data['subject_id'])->where('is_active', true)->exists();
 
         if (! $subject) {
-            throw new NotFoundHttpException('ConteÃºdo da revisÃ£o fora do edital atribuÃ­do.');
+            throw new NotFoundHttpException('Conteúdo da revisão fora do edital atribuído.');
         }
     }
 
@@ -1957,7 +1957,7 @@ class StudyController extends Controller
 
         foreach ($aliases as $field => [$table]) {
             if (! empty($data[$field]) && ! DB::table($table)->where('tenant_id', $tenant)->where('id', $data[$field])->exists()) {
-                throw new NotFoundHttpException('ReferÃªncia Mentoria2 nÃ£o encontrada neste tenant.');
+                throw new NotFoundHttpException('Referência Mentoria2 não encontrada neste tenant.');
             }
         }
     }
@@ -1988,7 +1988,7 @@ class StudyController extends Controller
             ->where('contest_id', $contestId)
             ->where('is_active', true)
             ->exists()) {
-            throw new NotFoundHttpException('Concurso nÃ£o atribuÃ­do ao aluno.');
+            throw new NotFoundHttpException('Concurso não atribuído ao aluno.');
         }
     }
 
@@ -2013,7 +2013,7 @@ class StudyController extends Controller
             ->first();
 
         if (! $row) {
-            throw new NotFoundHttpException('Cronograma nÃ£o encontrado.');
+            throw new NotFoundHttpException('Cronograma não encontrado.');
         }
 
         return $row;
@@ -2030,7 +2030,7 @@ class StudyController extends Controller
             ->first();
 
         if (! $row) {
-            throw new NotFoundHttpException('Item do cronograma nÃ£o encontrado.');
+            throw new NotFoundHttpException('Item do cronograma não encontrado.');
         }
 
         return $row;
@@ -2040,7 +2040,7 @@ class StudyController extends Controller
     {
         $row = DB::table($table)->where('tenant_id', $tenant)->where('id', $id)->first();
         if (! $row) {
-            throw new NotFoundHttpException('Registro Mentoria2 nÃ£o encontrado neste tenant.');
+            throw new NotFoundHttpException('Registro Mentoria2 não encontrado neste tenant.');
         }
 
         return $row;

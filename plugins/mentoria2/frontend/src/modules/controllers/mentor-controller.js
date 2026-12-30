@@ -843,7 +843,7 @@ export function handleMentorAction({
       state.modal = null;
       render();
       showToast(`Aviso "${title}" publicado com sucesso!`, 'success');
-    }).catch(error => showToast(error.message || 'Nao foi possivel publicar o aviso.', 'error'));
+    }).catch(error => showToast(error.message || 'Não foi possível publicar o aviso.', 'error'));
     return true;
   }
 
@@ -857,7 +857,7 @@ export function handleMentorAction({
         render();
         showToast('Aviso excluido com sucesso.');
       })
-      .catch(error => showToast(error.message || 'Nao foi possivel excluir o aviso.', 'error'));
+      .catch(error => showToast(error.message || 'Não foi possível excluir o aviso.', 'error'));
     return true;
   }
 
