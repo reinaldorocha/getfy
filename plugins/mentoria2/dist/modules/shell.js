@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=4a512407dde1';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=db2f98b89385';
 
 export function renderTopbar() {
     const unread = Number(window.M2Data?.notifications?.unread_count || 0);
@@ -961,7 +961,7 @@ export   function renderFloatingMiniTimer() {
           <div>
             <span style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Matérias por dia</span>
             <small style="display:block; margin-bottom:10px; color:var(--text-muted);">
-              O tempo do dia é dividido entre as matérias: 3h com 2 matérias = 1h30 de cada; 3h com 3 = 1h de cada. Deixe em Automático para o sistema decidir.
+              O tempo do dia é dividido entre as matérias: 3h com 2 matérias = 1h30 de cada; 3h com 3 = 1h de cada. Em Automático, o sistema encaixa quantas matérias couberem no tempo do dia.
             </small>
             <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:10px;">
               ${days.map(d => `

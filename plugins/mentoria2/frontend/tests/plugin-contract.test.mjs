@@ -99,6 +99,12 @@ test('subjects per day can be configured per weekday and reaches the schedule en
     assert.match(engine, /function reprogramBySubjectsPerDay\(/);
     assert.match(engine, /'duration_minutes' => \$blockMinutes/);
 
+    // "Automático" (0) never skips the weekday: reprogramming and
+    // generation resolve it through effectiveSubjectsPerDay.
+    assert.match(engine, /function effectiveSubjectsPerDay\(array \$configuration, string \$weekday, int \$capacityMinutes\)/);
+    assert.match(engine, /\$subjectsTarget = \$this->effectiveSubjectsPerDay\(\$configuration, \$weekday, \$capacity\)/);
+    assert.match(engine, /\? \$this->effectiveSubjectsPerDay\(\$configuration, \$dayKey, \$availableStudyMinutes\)/);
+
     // Endpoint: accepts and persists the new configuration on reprogram.
     assert.match(study, /'materias_por_dia_semana' => \['nullable', 'array'\]/);
     assert.match(study, /\$configuration\['materiasPorDiaSemana'\] = \$normalized/);

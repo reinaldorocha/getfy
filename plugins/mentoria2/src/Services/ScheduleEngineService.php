@@ -252,8 +252,8 @@ class ScheduleEngineService
             }
 
             $weekday = $this->weekdayKey($cursor);
-            $subjectsTarget = $this->subjectsPerDay($configuration, $weekday);
             $capacity = (int) round(($hours[$weekday] ?? 0) * 60);
+            $subjectsTarget = $this->effectiveSubjectsPerDay($configuration, $weekday, $capacity);
             $key = $cursor->toDateString();
             $used = $occupied[$key] ?? ['minutes' => 0, 'count' => 0, 'subjects' => []];
             $cursor = $cursor->addDay();
@@ -338,16 +338,44 @@ class ScheduleEngineService
     /**
      * How many distinct subjects the student wants on a weekday.
      * `materiasPorDiaSemana` (per weekday) wins over the global
-     * `materiasPorDia`; 0 means automatic (legacy behavior).
+     * `materiasPorDia`. 0 means "Automático": it does not pin the weekday,
+     * so the global value still applies and, without one, the system
+     * decides (see effectiveSubjectsPerDay).
      */
     private function subjectsPerDay(array $configuration, string $weekday): int
     {
         $perWeekday = $configuration['materiasPorDiaSemana'] ?? $configuration['subjects_per_day_weekday'] ?? null;
         if (is_array($perWeekday) && array_key_exists($weekday, $perWeekday)) {
-            return max(0, min(6, (int) $perWeekday[$weekday]));
+            $value = max(0, min(6, (int) $perWeekday[$weekday]));
+            if ($value > 0) {
+                return $value;
+            }
         }
 
         return max(0, min(6, (int) ($configuration['materiasPorDia'] ?? $configuration['subjects_per_day'] ?? 0)));
+    }
+
+    /**
+     * Subjects target actually used for a day inside subjects-per-day mode.
+     * An "Automático" weekday is never skipped: without a pinned value the
+     * system fits as many standard blocks (`minutosTopico`, 60min by
+     * default) as the day's minutes allow — the same count the legacy
+     * generation used — capped at 6 subjects.
+     */
+    private function effectiveSubjectsPerDay(array $configuration, string $weekday, int $capacityMinutes): int
+    {
+        $pinned = $this->subjectsPerDay($configuration, $weekday);
+        if ($pinned > 0) {
+            return $pinned;
+        }
+
+        if ($capacityMinutes < 10) {
+            return 0;
+        }
+
+        $block = max(10, (int) ($configuration['minutosTopico'] ?? $configuration['minutes_per_topic'] ?? 60));
+
+        return max(1, min(6, intdiv($capacityMinutes, $block)));
     }
 
     private function hasSubjectsPerDay(array $configuration): bool
@@ -692,8 +720,13 @@ class ScheduleEngineService
             $availableStudyMinutes = max(0, (int) round(($available * 60) - $fixedMinutes));
             // Subjects-per-day mode: one block per subject, with the day's
             // minutes split evenly between them, overriding the topic's
-            // estimated minutes (see reprogramBySubjectsPerDay).
-            $subjectsTarget = $this->subjectsPerDay($configuration, $dayKey);
+            // estimated minutes (see reprogramBySubjectsPerDay). Once the
+            // mode is on, an "Automático" weekday gets the system-decided
+            // target instead of falling back to legacy durations, so
+            // generation and reprogramming agree.
+            $subjectsTarget = $this->hasSubjectsPerDay($configuration)
+                ? $this->effectiveSubjectsPerDay($configuration, $dayKey, $availableStudyMinutes)
+                : 0;
             $blockMinutes = null;
             if ($subjectsTarget > 0 && $availableStudyMinutes >= 10) {
                 $capacity = min($subjectsTarget, intdiv($availableStudyMinutes, 10));
