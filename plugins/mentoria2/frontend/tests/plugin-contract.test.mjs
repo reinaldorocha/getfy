@@ -153,6 +153,12 @@ test('saved planning configuration is read back into the modal', () => {
     assert.match(student, /json_decode\(\$scheduleRow->configuration, true\)/);
     assert.match(planning, /typeof rawCfg === 'string'/);
     assert.match(shell, /typeof rawCfg === 'string'/);
+    // M2Data.schedule is the items array; the modal must read the schedule
+    // row exposed as activeSchedule or saved values reset on reopen.
+    const core = source('frontend/src/modules/core.js');
+    assert.match(core, /window\.M2Data\.activeSchedule = payload\.schedule/);
+    assert.match(planning, /activeSchedule\?\.configuration/);
+    assert.match(shell, /activeSchedule\?\.configuration/);
 });
 
 test('edict coverage cards read the same completed flag as the syllabus page', () => {

@@ -290,7 +290,7 @@ export function handlePlanningAction({
   }
 
   if (action === 'open-configure-planning') {
-    const rawCfg = window.M2Data.schedule?.configuration || {};
+    const rawCfg = window.M2Data.activeSchedule?.configuration || {};
     const cfg = typeof rawCfg === 'string' ? (JSON.parse(rawCfg || '{}') || {}) : rawCfg;
     state.configurePlanningHours = { ...(cfg.hours || cfg.horas || { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }) };
     state.configurePlanningSubjects = { ...(cfg.materiasPorDiaSemana || {}) };

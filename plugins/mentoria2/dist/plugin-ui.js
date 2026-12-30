@@ -1,6 +1,6 @@
-import { Mentoria2Index } from './admin.js?v=23eab6aa1c6a';
-import { Mentoria2Student } from './student.js?v=23eab6aa1c6a';
-import { Mentoria2CourseBuilder, Mentoria2LessonExercises } from './course.js?v=23eab6aa1c6a';
+import { Mentoria2Index } from './admin.js?v=ecca23bdeef7';
+import { Mentoria2Student } from './student.js?v=ecca23bdeef7';
+import { Mentoria2CourseBuilder, Mentoria2LessonExercises } from './course.js?v=ecca23bdeef7';
 
 const styleId = 'mentoria2-plugin-style';
 
@@ -23,7 +23,7 @@ function syncPluginStylesheet(component = null) {
         return;
     }
 
-    const stylesheetHref = new URL('./plugin-ui.css?v=23eab6aa1c6a', import.meta.url).href;
+    const stylesheetHref = new URL('./plugin-ui.css?v=ecca23bdeef7', import.meta.url).href;
     const link = existingLink || document.createElement('link');
     link.id = styleId;
     link.rel = 'stylesheet';

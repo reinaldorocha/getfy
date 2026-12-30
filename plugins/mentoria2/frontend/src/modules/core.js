@@ -933,6 +933,7 @@ function hydrateDataFromPayload(payload) {
   const topicsMap = {};
   (payload.topics || []).forEach(t => { topicsMap[t.id] = t.name || t.title; });
 
+  window.M2Data.activeSchedule = payload.schedule || null;
   window.M2Data.scheduleItems = rawItems;
   window.M2Data.schedule = rawItems.map(item => {
     let dayStr = 'Segunda';

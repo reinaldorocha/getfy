@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=23eab6aa1c6a';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=ecca23bdeef7';
 
 export function renderTopbar() {
     const unread = Number(window.M2Data?.notifications?.unread_count || 0);
@@ -919,7 +919,7 @@ export   function renderFloatingMiniTimer() {
     }
 
     if (state.modal === 'configure-planning') {
-      const rawCfg = window.M2Data.schedule?.configuration || {};
+      const rawCfg = window.M2Data.activeSchedule?.configuration || {};
       const cfg = typeof rawCfg === 'string' ? (JSON.parse(rawCfg || '{}') || {}) : rawCfg;
       const hours = state.configurePlanningHours || cfg.hours || cfg.horas || { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 };
       const days = [

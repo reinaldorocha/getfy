@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=23eab6aa1c6a';
-import { M2Data } from '../m2-data.js?v=23eab6aa1c6a';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=23eab6aa1c6a';
-import { createMentoriaContext } from '../app/context.js?v=23eab6aa1c6a';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=23eab6aa1c6a';
+import { icon as renderIconSvg } from '../m2-icons.js?v=ecca23bdeef7';
+import { M2Data } from '../m2-data.js?v=ecca23bdeef7';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=ecca23bdeef7';
+import { createMentoriaContext } from '../app/context.js?v=ecca23bdeef7';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=ecca23bdeef7';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;
@@ -933,6 +933,7 @@ function hydrateDataFromPayload(payload) {
   const topicsMap = {};
   (payload.topics || []).forEach(t => { topicsMap[t.id] = t.name || t.title; });
 
+  window.M2Data.activeSchedule = payload.schedule || null;
   window.M2Data.scheduleItems = rawItems;
   window.M2Data.schedule = rawItems.map(item => {
     let dayStr = 'Segunda';
