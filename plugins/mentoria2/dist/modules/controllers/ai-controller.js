@@ -1,4 +1,4 @@
-import { sendTutorChat } from '../tutor-client.js?v=db2f98b89385';
+import { sendTutorChat } from '../tutor-client.js?v=1bb84432b670';
 
 function scrollTutorMessages(elementId) {
   const box = document.getElementById(elementId);

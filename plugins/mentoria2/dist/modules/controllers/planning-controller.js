@@ -14,20 +14,63 @@ export function handlePlanningAction({
   capturePlanDraft,
   planConfiguration,
 }) {
+  // Replanning is not instant and redistributes everything: lock the
+  // button while it runs (double clicks used to fire it repeatedly) and
+  // report items left without a date instead of hiding them.
+  const beginReplan = () => {
+    if (state.replanning) {
+      showToast('Já há um replanejamento em andamento. Aguarde concluir.', 'info');
+      return false;
+    }
+    state.replanning = true;
+    // Safety net: never leave the lock stuck if something throws before
+    // the request promise exists (API timeout is 35s).
+    clearTimeout(state.replanningTimer);
+    state.replanningTimer = setTimeout(() => { state.replanning = false; }, 60000);
+    if (actionBtn) {
+      actionBtn.disabled = true;
+      actionBtn.dataset.originalLabel = actionBtn.innerHTML;
+      actionBtn.textContent = 'Replanejando…';
+    }
+    return true;
+  };
+  const endReplan = () => {
+    state.replanning = false;
+    clearTimeout(state.replanningTimer);
+    if (actionBtn && actionBtn.isConnected) {
+      actionBtn.disabled = false;
+      if (actionBtn.dataset.originalLabel) actionBtn.innerHTML = actionBtn.dataset.originalLabel;
+    }
+  };
+  const replanToast = (result, base) => {
+    const unscheduled = Number(result?.unscheduled || 0);
+    const endsAt = result?.ends_at
+      ? new Date(`${result.ends_at}T12:00:00`).toLocaleDateString('pt-BR')
+      : null;
+    let message = base;
+    if (endsAt) message += ` Última tarefa replanejada em ${endsAt}.`;
+    if (unscheduled > 0) {
+      message += ` Atenção: ${unscheduled} tarefa(s) não couberam no prazo e ficaram sem data — aumente as horas ou o prazo para incluí-las.`;
+      showToast(message, 'error');
+      return;
+    }
+    showToast(message, 'success');
+  };
+
   if (action === 'save-contest-review-policy') {
     const contestId = actionBtn.dataset.id;
     const reviewIntervals = document.getElementById('m2-contest-review-intervals')?.value.trim();
     if (!/^\d+(\s*,\s*\d+)*$/.test(reviewIntervals || '')) {
-      showToast('Informe dias positivos separados por virgula. Ex.: 1,7,30.', 'error');
+      showToast('Informe dias positivos separados por vírgula. Ex.: 1,7,30.', 'error');
       return true;
     }
     api(`/mentoria2/contests/${encodeURIComponent(contestId)}`, { method: 'PATCH', body: JSON.stringify({ review_intervals: reviewIntervals }) })
       .then(() => {
         const contest = (window.M2Data.contests || []).find(item => String(item.id) === String(contestId));
         if (contest) { contest.reviewIntervals = reviewIntervals; contest.review_intervals = reviewIntervals; }
-        showToast('Politica de revisoes salva para este concurso.', 'success');
+        showToast('Política de revisões salva para este concurso.', 'success');
       })
-      .catch(() => showToast('Nao foi possivel salvar a politica de revisoes.', 'error'));
+      .catch(() => showToast('Não foi possível salvar a política de revisões.', 'error'));
     return true;
   }
 
@@ -35,10 +78,10 @@ export function handlePlanningAction({
     const rows = document.getElementById('m2-fixed-plan-rows');
     if (!rows) return true;
     rows.insertAdjacentHTML('beforeend', `<div class="m2-fixed-plan-row" data-fixed-plan-row>
-      <label><span class="m2-sr-only">Dia</span><select class="m2-fixed-plan-day" aria-label="Dia da meta"><option value="dom">Domingo</option><option value="seg" selected>Segunda-feira</option><option value="ter">Terca-feira</option><option value="qua">Quarta-feira</option><option value="qui">Quinta-feira</option><option value="sex">Sexta-feira</option><option value="sab">Sabado</option></select></label>
-      <label><span class="m2-sr-only">Assunto ou atividade</span><input type="text" class="m2-fixed-plan-label" placeholder="Ex.: Redacao ou Lei seca" maxlength="255" aria-label="Assunto ou atividade"></label>
+      <label><span class="m2-sr-only">Dia</span><select class="m2-fixed-plan-day" aria-label="Dia da meta"><option value="dom">Domingo</option><option value="seg" selected>Segunda-feira</option><option value="ter">Terça-feira</option><option value="qua">Quarta-feira</option><option value="qui">Quinta-feira</option><option value="sex">Sexta-feira</option><option value="sab">Sábado</option></select></label>
+      <label><span class="m2-sr-only">Assunto ou atividade</span><input type="text" class="m2-fixed-plan-label" placeholder="Ex.: Redação ou Lei seca" maxlength="255" aria-label="Assunto ou atividade"></label>
       <label><span class="m2-sr-only">Minutos</span><input type="number" class="m2-fixed-plan-minutes" value="30" min="1" max="1440" step="1" inputmode="numeric" placeholder="30" aria-label="Minutos"></label>
-      <label class="m2-fixed-plan-description-wrap"><span class="m2-sr-only">Descricao</span><input type="text" class="m2-fixed-plan-description" placeholder="Descricao opcional para orientar o aluno" maxlength="1000" aria-label="Descricao da meta"></label>
+      <label class="m2-fixed-plan-description-wrap"><span class="m2-sr-only">Descricao</span><input type="text" class="m2-fixed-plan-description" placeholder="Descrição opcional para orientar o aluno" maxlength="1000" aria-label="Descrição da meta"></label>
       <button type="button" class="m2-fixed-plan-remove" data-action="remove-fixed-plan-row" aria-label="Remover meta">${icon('trash-2', 15)}</button>
     </div>`);
     rows.lastElementChild?.querySelector('.m2-fixed-plan-label')?.focus();
@@ -49,7 +92,7 @@ export function handlePlanningAction({
     const row = actionBtn.closest('[data-fixed-plan-row]');
     const rows = document.getElementById('m2-fixed-plan-rows');
     if (row && rows?.children.length > 1) row.remove();
-    else showToast('Mantenha ao menos uma linha ou deixe o assunto em branco para nao criar meta.', 'info');
+    else showToast('Mantenha ao menos uma linha ou deixe o assunto em branco para não criar meta.', 'info');
     return true;
   }
 
@@ -71,16 +114,16 @@ export function handlePlanningAction({
       fixedPlanItems.push({ key: `fixed-${index + 1}`, days: [day], label: label.slice(0, 255), description: description.slice(0, 1000), duration_minutes: duration });
     });
     if (invalid) {
-      showToast('Preencha dia, assunto e minutos validos em cada meta.', 'error');
+      showToast('Preencha dia, assunto e minutos válidos em cada meta.', 'error');
       return true;
     }
     api(`/mentoria2/contests/${encodeURIComponent(contestId)}`, { method: 'PATCH', body: JSON.stringify({ fixed_plan_items: fixedPlanItems }) })
       .then(() => {
         const contest = (window.M2Data.contests || []).find(item => String(item.id) === String(contestId));
         if (contest) { contest.fixedPlanItems = fixedPlanItems; contest.fixed_plan_items = fixedPlanItems; }
-        showToast('Metas fixas salvas. Elas entrarao nos proximos cronogramas gerados.', 'success');
+        showToast('Metas fixas salvas. Elas entrarão nos próximos cronogramas gerados.', 'success');
       })
-      .catch(() => showToast('Nao foi possivel salvar as metas fixas.', 'error'));
+      .catch(() => showToast('Não foi possível salvar as metas fixas.', 'error'));
     return true;
   }
 
@@ -106,7 +149,7 @@ export function handlePlanningAction({
   if (action === 'start-generating-plan') {
     capturePlanDraft();
     state.planGenerating = false;
-    state.onboardingStep = 5;
+    state.onboardingStep = 4;
     render();
     return true;
   }
@@ -131,7 +174,7 @@ export function handlePlanningAction({
     const configuration = planConfiguration(draft);
     configuration.use_ai = false;
     const weeklyHours = Object.values(draft.hours).reduce((sum, value) => sum + (Number(value) || 0), 0);
-    if (weeklyHours <= 0) { showToast('Informe pelo menos uma hora disponivel na semana.', 'error'); return true; }
+    if (weeklyHours <= 0) { showToast('Informe pelo menos uma hora disponível na semana.', 'error'); return true; }
     const availabilityByContest = { ...(window.M2Data.availabilityByContest || {}), [draft.contestId]: { ...draft.hours, weekly_hours: weeklyHours } };
     const onboardedContestIds = [...new Set([...(window.M2Data.onboardedContestIds || []).map(String), String(draft.contestId)])];
     state.planGenerating = true;
@@ -173,14 +216,14 @@ export function handlePlanningAction({
       .catch(error => {
         state.planGenerating = false;
         render();
-        showToast(error?.message || 'Nao foi possivel gerar o cronograma.', 'error');
+        showToast(error?.message || 'Não foi possível gerar o cronograma.', 'error');
       });
     return true;
   }
 
   if (action === 'set-planning-view') {
     state.planningView = actionBtn.dataset.view;
-    loadPlanningCalendar().catch(() => { showToast('Nao foi possivel carregar o calendario.', 'error'); render(); });
+    loadPlanningCalendar().catch(() => { showToast('Não foi possível carregar o calendário.', 'error'); render(); });
     return true;
   }
 
@@ -195,7 +238,7 @@ export function handlePlanningAction({
       cursor.setMonth(cursor.getMonth() + (action === 'calendar-next' ? 1 : -1));
       state.calendarCursor = calendarKey(cursor);
     }
-    loadPlanningCalendar().catch(() => { showToast('Nao foi possivel carregar o calendario.', 'error'); render(); });
+    loadPlanningCalendar().catch(() => { showToast('Não foi possível carregar o calendário.', 'error'); render(); });
     return true;
   }
 
@@ -257,6 +300,7 @@ export function handlePlanningAction({
   }
 
   if (action === 'save-configure-planning') {
+    if (!beginReplan()) return true;
     const hours = {};
     document.querySelectorAll('.m2-cfg-day-hour').forEach(inp => {
       const day = inp.dataset.day;
@@ -284,10 +328,10 @@ export function handlePlanningAction({
         .then(() => loadPlanningCalendar())
         .then(() => result);
     }).then(result => {
-      showToast(`Planejamento atualizado! ${result.reprogrammed || 0} tarefa(s) pendente(s) replanejada(s), concluídos preservados.`, 'success');
+      replanToast(result, `Planejamento atualizado! ${result.reprogrammed || 0} tarefa(s) pendente(s) replanejada(s), concluídos preservados.`);
     }).catch(err => {
       showToast(err.message || 'Não foi possível replanejar com as novas horas/dias. Verifique se há um cronograma ativo.', 'error');
-    });
+    }).finally(endReplan);
     return true;
   }
 
@@ -301,11 +345,12 @@ export function handlePlanningAction({
   if (action === 'preview-adaptive-plan') {
     api(`${planningBase()}/schedules/adaptive-plan`, { method: 'POST', body: JSON.stringify({ contest_id: state.contestId || null }) })
       .then(result => { state.adaptiveProposal = result.proposal || null; render(); })
-      .catch(() => showToast('Nao foi possivel analisar o plano neste momento.', 'error'));
+      .catch(() => showToast('Não foi possível analisar o plano neste momento.', 'error'));
     return true;
   }
 
   if (action === 'apply-adaptive-plan' || action === 'confirm-replan-schedule') {
+    if (!beginReplan()) return true;
     const input = document.getElementById('m2-replan-from-date');
     const fromDate = input?.value || calendarKey(new Date());
     const adaptive = action === 'apply-adaptive-plan';
@@ -320,16 +365,18 @@ export function handlePlanningAction({
           .then(() => loadPlanningCalendar())
           .then(() => result);
       })
-      .then(result => showToast(adaptive
-        ? `Plano adaptado: ${result.reprogrammed || 0} atividade(s) redistribuida(s).`
-        : `${result.reprogrammed || 0} tarefa(s) foram replanejadas pela capacidade disponivel.`, 'success'))
+      .then(result => replanToast(result, adaptive
+        ? `Plano adaptado: ${result.reprogrammed || 0} atividade(s) redistribuída(s).`
+        : `${result.reprogrammed || 0} tarefa(s) foram replanejadas pela capacidade disponível.`))
       .catch(() => showToast(adaptive
-        ? 'Nao foi possivel aplicar o plano adaptativo.'
-        : 'Nao foi possivel replanejar as tarefas. Verifique a carga horaria disponivel.', 'error'));
+        ? 'Não foi possível aplicar o plano adaptativo.'
+        : 'Não foi possível replanejar as tarefas. Verifique a carga horária disponível.', 'error'))
+      .finally(endReplan);
     return true;
   }
 
   if (action === 'reprogram-schedule') {
+    if (!beginReplan()) return true;
     const fromDate = calendarKey(new Date());
     showToast('Recalculando cronograma a partir de hoje...', 'info');
     api(`${planningBase()}/schedules/reprogram`, { method: 'POST', body: JSON.stringify({ contest_id: state.contestId || null, from_date: fromDate }) })
@@ -341,8 +388,9 @@ export function handlePlanningAction({
           .then(() => loadPlanningCalendar())
           .then(() => result);
       })
-      .then(result => showToast(`${result.reprogrammed || 0} tarefa(s) foram recalculadas a partir de hoje.`, 'success'))
-      .catch(() => showToast('Nao foi possivel recalcular o cronograma.', 'error'));
+      .then(result => replanToast(result, `${result.reprogrammed || 0} tarefa(s) foram recalculadas a partir de hoje.`))
+      .catch(() => showToast('Não foi possível recalcular o cronograma.', 'error'))
+      .finally(endReplan);
     return true;
   }
 
@@ -350,7 +398,7 @@ export function handlePlanningAction({
     const itemId = actionBtn.dataset.itemId;
     const items = state.calendarRangeKey ? state.calendarItems : (window.M2Data.scheduleItems || []);
     const item = items.find(candidate => String(candidate.id) === String(itemId));
-    if (!item) { showToast('Nao foi possivel localizar a atividade do cronograma.', 'error'); return true; }
+    if (!item) { showToast('Não foi possível localizar a atividade do cronograma.', 'error'); return true; }
     const sName = item.subject_name || (window.M2Data.subjects || []).find(subject => String(subject.id) === String(item.subject_id))?.name || 'Estudo dirigido';
     const tName = item.topic_name || (window.M2Data.topics || []).find(topic => String(topic.id) === String(item.topic_id))?.name || 'Conteúdo do edital';
     const subName = item.subtopic_name || null;
@@ -393,7 +441,7 @@ export function handlePlanningAction({
       return api(`${planningBase()}/data?contest_id=${encodeURIComponent(state.contestId || '')}`);
     }).then(hydrateDataFromPayload).then(() => loadPlanningCalendar())
       .then(() => { state.modal = null; state.scheduleCompletion = null; render(); showToast('Atividade concluida e estudo registrado.', 'success'); })
-      .catch(() => showToast('Nao foi possivel registrar a atividade.', 'error'));
+      .catch(() => showToast('Não foi possível registrar a atividade.', 'error'));
     return true;
   }
 
@@ -403,7 +451,7 @@ export function handlePlanningAction({
       .then(() => api(`${planningBase()}/data?contest_id=${encodeURIComponent(state.contestId || '')}`))
       .then(hydrateDataFromPayload).then(() => loadPlanningCalendar())
       .then(() => { state.modal = null; render(); showToast('Atividade reaberta.', 'success'); })
-      .catch(() => showToast('Nao foi possivel atualizar a atividade.', 'error'));
+      .catch(() => showToast('Não foi possível atualizar a atividade.', 'error'));
     return true;
   }
 
@@ -416,7 +464,7 @@ export function handlePlanningAction({
       .then(() => api(`${planningBase()}/data?contest_id=${encodeURIComponent(state.contestId || '')}`))
       .then(hydrateDataFromPayload).then(() => loadPlanningCalendar())
       .then(() => { state.modal = null; render(); showToast(action === 'complete-calendar-review' ? 'Revisao concluida.' : 'Revisao adiada para amanha.', 'success'); })
-      .catch(() => showToast('Nao foi possivel atualizar a revisao.', 'error'));
+      .catch(() => showToast('Não foi possível atualizar a revisao.', 'error'));
     return true;
   }
 

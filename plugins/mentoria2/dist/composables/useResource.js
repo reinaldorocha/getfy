@@ -1,5 +1,5 @@
 import { ref, onUnmounted } from 'vue';
-import { requestJson } from '../api/client.js?v=db2f98b89385';
+import { requestJson } from '../api/client.js?v=1bb84432b670';
 
 /**
  * Composable para carregar recursos com controle de estado,

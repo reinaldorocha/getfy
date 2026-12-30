@@ -13,6 +13,31 @@ class QuestionReportService implements QuestionReportServiceInterface
 {
     public function fileReport(int $tenantId, User $student, string $questionId, string $reason, string $details): array
     {
+        // Only questions from the student's own tenant can be reported;
+        // without this, a foreign question id leaks its prompt and answer
+        // key into the mentor listing through the join below.
+        $questionExists = DB::table('mentoria2_question_bank')
+            ->where('tenant_id', $tenantId)
+            ->where('id', $questionId)
+            ->exists();
+        if (! $questionExists) {
+            throw new \InvalidArgumentException('Questão não encontrada.');
+        }
+
+        $existing = DB::table('mentoria2_question_reports')
+            ->where('tenant_id', $tenantId)
+            ->where('student_id', $student->id)
+            ->where('question_id', $questionId)
+            ->where('status', 'pendente')
+            ->first(['id']);
+        if ($existing) {
+            return [
+                'id' => $existing->id,
+                'status' => 'pendente',
+                'message' => 'Você já reportou esta questão; o reporte anterior segue em análise.',
+            ];
+        }
+
         $id = (string) Str::uuid();
 
         DB::table('mentoria2_question_reports')->insert([
@@ -37,7 +62,10 @@ class QuestionReportService implements QuestionReportServiceInterface
     public function listPendingReports(int $tenantId, ?string $status = null): array
     {
         $query = DB::table('mentoria2_question_reports as r')
-            ->join('mentoria2_question_bank as q', 'q.id', '=', 'r.question_id')
+            ->join('mentoria2_question_bank as q', function ($join): void {
+                $join->on('q.id', '=', 'r.question_id')
+                    ->on('q.tenant_id', '=', 'r.tenant_id');
+            })
             ->join('users as u', 'u.id', '=', 'r.student_id')
             ->where('r.tenant_id', $tenantId);
 

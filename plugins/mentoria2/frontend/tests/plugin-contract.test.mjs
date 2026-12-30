@@ -116,3 +116,28 @@ test('subjects per day can be configured per weekday and reaches the schedule en
     assert.match(shell, /m2-cfg-day-subjects/);
     assert.match(planning, /materias_por_dia_semana: subjectsWeekday/);
 });
+
+test('quick wins: ownership guards, replan summary and honest onboarding', () => {
+    const essay = source('src/Services/EssayService.php');
+    const report = source('src/Services/QuestionReportService.php');
+    const engine = source('src/Services/ScheduleEngineService.php');
+    const study = source('src/Http/Controllers/StudyController.php');
+    const planning = source('frontend/src/modules/controllers/planning-controller.js');
+    const routine = source('frontend/src/modules/routine.js');
+
+    // Essay submission id can only be reused by its owner.
+    assert.match(essay, /Foreign ids are discarded/);
+    assert.match(essay, /\$submissionId = null;/);
+    // Question reports are tenant-scoped on create and on listing.
+    assert.match(report, /where\('tenant_id', \$tenantId\)\s*\n\s*->where\('id', \$questionId\)/);
+    assert.match(report, /on\('q\.tenant_id', '=', 'r\.tenant_id'\)/);
+    // Reprogram reports placed vs unscheduled instead of hiding overflow.
+    assert.match(engine, /function reprogramWithSummary\(/);
+    assert.match(engine, /'unscheduled' => \$unscheduled/);
+    assert.match(study, /reprogramWithSummary/);
+    // Replan buttons lock while running and warn about unscheduled items.
+    assert.match(planning, /state\.replanning/);
+    assert.match(planning, /ficaram sem data/);
+    // Onboarding has no decorative area step.
+    assert.doesNotMatch(routine, /ob-area/);
+});

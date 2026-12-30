@@ -54,6 +54,19 @@ class ScheduleEngineService
 
     public function reprogram(int $tenantId, int $studentId, string $scheduleId, ?string $fromDate = null): int
     {
+        return $this->reprogramWithSummary($tenantId, $studentId, $scheduleId, $fromDate)['reprogrammed'];
+    }
+
+    /**
+     * Reprogram pending items and report what actually fit: how many were
+     * placed, how many were left without a date (plan/exam cutoff) and the
+     * last planned date. The count alone hid unscheduled items from the
+     * student, who assumed everything was inside the plan.
+     *
+     * @return array{reprogrammed: int, unscheduled: int, ends_at: ?string}
+     */
+    public function reprogramWithSummary(int $tenantId, int $studentId, string $scheduleId, ?string $fromDate = null): array
+    {
         $schedule = DB::table('mentoria2_schedules')
             ->where('tenant_id', $tenantId)
             ->where('student_id', $studentId)
@@ -83,7 +96,7 @@ class ScheduleEngineService
             ->get();
 
         if ($items->isEmpty()) {
-            return 0;
+            return ['reprogrammed' => 0, 'unscheduled' => 0, 'ends_at' => null];
         }
 
         $hours = $this->hours($configuration);
@@ -123,7 +136,7 @@ class ScheduleEngineService
             );
             $this->applyReprogramUpdates($tenantId, $updates);
 
-            return count($updates);
+            return $this->summarizeReprogram($updates);
         }
 
         $updates = [];
@@ -175,7 +188,30 @@ class ScheduleEngineService
 
         $this->applyReprogramUpdates($tenantId, $updates);
 
-        return count($updates);
+        return $this->summarizeReprogram($updates);
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $updates
+     * @return array{reprogrammed: int, unscheduled: int, ends_at: ?string}
+     */
+    private function summarizeReprogram(array $updates): array
+    {
+        $placed = 0;
+        $unscheduled = 0;
+        $endsAt = null;
+        foreach ($updates as $update) {
+            if (empty($update['planned_date'])) {
+                $unscheduled++;
+                continue;
+            }
+            $placed++;
+            if ($endsAt === null || $update['planned_date'] > $endsAt) {
+                $endsAt = $update['planned_date'];
+            }
+        }
+
+        return ['reprogrammed' => $placed, 'unscheduled' => $unscheduled, 'ends_at' => $endsAt];
     }
 
     /** @param array<int, array<string, mixed>> $updates */

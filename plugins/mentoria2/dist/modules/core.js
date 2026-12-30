@@ -1,8 +1,8 @@
-import { icon as renderIconSvg } from '../m2-icons.js?v=db2f98b89385';
-import { M2Data } from '../m2-data.js?v=db2f98b89385';
-import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=db2f98b89385';
-import { createMentoriaContext } from '../app/context.js?v=db2f98b89385';
-import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=db2f98b89385';
+import { icon as renderIconSvg } from '../m2-icons.js?v=1bb84432b670';
+import { M2Data } from '../m2-data.js?v=1bb84432b670';
+import { requestJson as api, http, buildQuery, sanitizeErrorMessage, unwrap } from './api/client.js?v=1bb84432b670';
+import { createMentoriaContext } from '../app/context.js?v=1bb84432b670';
+import { escapeHtml, escapeRegExp, plainTextWithBreaks } from '../utils/escape-html.js?v=1bb84432b670';
 
 if (typeof window === 'undefined') {
   globalThis.window = globalThis;
@@ -981,14 +981,14 @@ function showToast(message, type = 'info') {
 
   const toast = document.createElement('div');
   toast.className = 'm2-toast';
-  toast.innerHTML = `${icon(type === 'success' ? 'circle-check' : 'info')} <span>${escapeHtml(message)}</span>`;
+  toast.innerHTML = `${icon(type === 'success' ? 'circle-check' : type === 'error' ? 'alert-triangle' : 'info')} <span>${escapeHtml(message)}</span>`;
   container.appendChild(toast);
 
   setTimeout(() => {
     toast.style.opacity = '0';
     toast.style.transform = 'translateY(8px)';
     setTimeout(() => toast.remove(), 300);
-  }, 3500);
+  }, type === 'error' ? 8000 : 3500);
 }
 
 /**

@@ -1,4 +1,4 @@
-import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=db2f98b89385';
+import { state, icon, escapeHtml, plainTextWithBreaks, formatTimer } from './core.js?v=1bb84432b670';
 
 export function renderTopbar() {
     const unread = Number(window.M2Data?.notifications?.unread_count || 0);

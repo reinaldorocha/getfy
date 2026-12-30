@@ -203,8 +203,8 @@ export function viewOnboarding() {
             <div class="m2-onboarding-progress-header">
               <span class="m2-onboarding-step-label">Passo ${step} de 4 · ${
                 step === 1 ? 'Identificação & Boas-vindas' :
-                step === 2 ? 'Área & Modalidade' :
-                step === 3 ? 'Concurso Foco' : 'Disponibilidade de Estudo'
+                step === 2 ? 'Concurso Foco' :
+                step === 3 ? 'Disponibilidade de Estudo' : 'Revisão'
               }</span>
               <span class="m2-onboarding-step-pct">${Math.round((step / 4) * 100)}%</span>
             </div>
@@ -244,60 +244,9 @@ export function viewOnboarding() {
           </div>
         ` : ''}
 
-        <!-- PASSO 2: Modalidade & Método de Estudo -->
+
+        <!-- PASSO 2: Concurso Foco -->
         ${step === 2 ? `
-          <div class="m2-card m2-onboarding-card">
-            <h2 class="m2-onboarding-title">Olá, ${escapeHtml(preferredName)}! Qual a sua área de foco?</h2>
-            <p class="m2-onboarding-subtitle">Selecione a carreira que você busca conquistar para calibrarmos o peso das disciplinas.</p>
-
-            <div class="m2-onboarding-grid-two">
-              <label class="m2-onboarding-select-card active">
-                <input type="radio" name="ob-area" value="policial" checked style="display:none;">
-                <span class="m2-onboarding-card-emoji">🛡️</span>
-                <div class="m2-onboarding-card-body">
-                  <strong>Carreiras Policiais & Segurança</strong>
-                  <span>PM, PC, PRF, PF, Penal e Guardas Municipais.</span>
-                </div>
-                <span class="m2-onboarding-card-check">${icon('check-circle', 18)}</span>
-              </label>
-
-              <label class="m2-onboarding-select-card">
-                <input type="radio" name="ob-area" value="tribunais" style="display:none;">
-                <span class="m2-onboarding-card-emoji">⚖️</span>
-                <div class="m2-onboarding-card-body">
-                  <strong>Tribunais & Ministério Público</strong>
-                  <span>Técnico e Analista de TJ, TRT, TRF e MP.</span>
-                </div>
-              </label>
-
-              <label class="m2-onboarding-select-card">
-                <input type="radio" name="ob-area" value="administrativo" style="display:none;">
-                <span class="m2-onboarding-card-emoji">🏛️</span>
-                <div class="m2-onboarding-card-body">
-                  <strong>Administrativo & Geral</strong>
-                  <span>Prefeituras, Autarquias, Ministérios e Universidades.</span>
-                </div>
-              </label>
-
-              <label class="m2-onboarding-select-card">
-                <input type="radio" name="ob-area" value="fiscal" style="display:none;">
-                <span class="m2-onboarding-card-emoji">💳</span>
-                <div class="m2-onboarding-card-body">
-                  <strong>Fiscal & Bancário</strong>
-                  <span>Receita, SEFAZ, ISS, Caixa e Banco do Brasil.</span>
-                </div>
-              </label>
-            </div>
-
-            <div class="m2-onboarding-actions">
-              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="1">Voltar</button>
-              <button type="button" class="m2-btn m2-btn-primary" data-action="next-onboarding" data-next="3">Avançar ${icon('arrow-right', 16)}</button>
-            </div>
-          </div>
-        ` : ''}
-
-        <!-- PASSO 3: Concurso Foco -->
-        ${step === 3 ? `
           <div class="m2-card m2-onboarding-card">
             <h2 class="m2-onboarding-title">Selecione seu concurso foco</h2>
             <p class="m2-onboarding-subtitle">O mentor disponibilizou os editais abaixo configurados para sua preparação:</p>
@@ -322,14 +271,14 @@ export function viewOnboarding() {
             </div>
 
             <div class="m2-onboarding-actions">
-              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="2">Voltar</button>
-              <button type="button" class="m2-btn m2-btn-primary" data-action="next-onboarding" data-next="4">Avançar ${icon('arrow-right', 16)}</button>
+              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="1">Voltar</button>
+              <button type="button" class="m2-btn m2-btn-primary" data-action="next-onboarding" data-next="3">Avançar ${icon('arrow-right', 16)}</button>
             </div>
           </div>
         ` : ''}
 
-        <!-- PASSO 4: Disponibilidade Diária -->
-        ${step === 4 ? `
+        <!-- PASSO 3: Disponibilidade Diária -->
+        ${step === 3 ? `
           <div class="m2-card m2-onboarding-card">
             <h2 class="m2-onboarding-title">Quanto tempo você tem para estudar por dia?</h2>
             <p class="m2-onboarding-subtitle">Seja realista: a constância vale mais do que cargas que geram esgotamento.</p>
@@ -383,7 +332,7 @@ export function viewOnboarding() {
             </div>
 
             <div class="m2-onboarding-actions">
-              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="3">Voltar</button>
+              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="2">Voltar</button>
               <button type="button" class="m2-btn m2-btn-primary m2-btn-lg" data-action="start-generating-plan">
                 ${icon('calendar-days', 16)} Gerar Meu Plano de Estudos
               </button>
@@ -391,8 +340,8 @@ export function viewOnboarding() {
           </div>
         ` : ''}
 
-        <!-- PASSO 5: Revisão e criação do planejamento -->
-        ${step === 5 ? `
+        <!-- PASSO 4: Revisão e criação do planejamento -->
+        ${step === 4 ? `
           <div class="m2-card m2-onboarding-card m2-generating-card">
             <div style="width:56px; height:56px; border-radius:16px; background:var(--accent-teal-soft); color:var(--accent-teal); display:grid; place-items:center; margin:0 auto 16px;">
               ${icon('calendar-days', 28)}
@@ -408,6 +357,10 @@ export function viewOnboarding() {
               <div class="m2-card" style="padding:16px;">
                 <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Disponibilidade semanal</span>
                 <strong style="color:var(--text-main);">${total}h por semana</strong>
+              </div>
+              <div class="m2-card" style="padding:16px;">
+                <span style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">Matérias por dia</span>
+                <strong style="color:var(--text-main);">${Number(draft.subjectsPerDay || 0) > 0 ? `${Number(draft.subjectsPerDay)} por dia` : 'Automático'}</strong>
               </div>
               ${selectedContest?.allowed_schedule_mode === 'fixed_days' && Number(selectedContest?.fixed_days_duration) > 0 ? `
                 <div class="m2-card" style="padding:16px;">
@@ -425,15 +378,15 @@ export function viewOnboarding() {
             ` : ''}
 
             <div class="m2-onboarding-actions" style="justify-content:center;">
-              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="4" ${state.planGenerating ? 'disabled' : ''}>Voltar</button>
+              <button type="button" class="m2-btn m2-btn-secondary" data-action="next-onboarding" data-next="3" ${state.planGenerating ? 'disabled' : ''}>Voltar</button>
               <button type="button" class="m2-btn m2-btn-primary m2-btn-lg" data-action="generate-study-plan" ${state.planGenerating ? 'disabled aria-disabled="true"' : ''}>
                 ${state.planGenerating ? 'Criando planejamento...' : `${icon('check-circle', 16)} Finalizar e Criar Planejamento`}
               </button>
             </div>
           </div>
         ` : ''}
-        <!-- PASSO 6: Celebração e Pronto! -->
-        ${step === 6 ? `
+        <!-- PASSO 5: Celebração e Pronto! -->
+        ${step === 5 ? `
           <div class="m2-card m2-onboarding-card" style="text-align:center; padding:48px 24px;">
             <div style="width:64px; height:64px; border-radius:50%; background:var(--accent-green-soft); color:var(--accent-green); display:grid; place-items:center; margin:0 auto 16px;">
               ${icon('check-circle', 36)}

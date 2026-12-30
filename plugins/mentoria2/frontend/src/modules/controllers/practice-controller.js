@@ -37,7 +37,7 @@ export function handlePracticeAction({ action, actionBtn, state, api, render, sh
         applyGamification(result);
         render();
         showToast(result.gamification?.reason ? `${result.gamification.reason}. +${result.gamification.awarded_xp || 0} XP` : correct ? 'Resposta correta registrada.' : 'Resposta incorreta. Adicionada ao Caderno de Erros.', correct ? 'success' : 'info');
-      }).catch(() => { state.answeredQuestion = false; render(); showToast('Nao foi possivel salvar sua resposta. Tente novamente.', 'error'); });
+      }).catch(() => { state.answeredQuestion = false; render(); showToast('Não foi possível salvar sua resposta. Tente novamente.', 'error'); });
     return true;
   }
 
@@ -317,7 +317,7 @@ export function handlePracticeAction({ action, actionBtn, state, api, render, sh
       state.currentCardIndex++;
       render();
       showToast(`Revisao salva: ${rate} (proxima revisao em ${result.interval_days || 1} dias).`, 'success');
-    }).catch(() => showToast('Nao foi possivel salvar a revisao.', 'error'));
+    }).catch(() => showToast('Não foi possível salvar a revisao.', 'error'));
     return true;
   }
 

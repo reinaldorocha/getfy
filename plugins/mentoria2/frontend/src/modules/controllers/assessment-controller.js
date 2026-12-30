@@ -7,7 +7,7 @@ export function handleAssessmentAction({ action, actionBtn, state, api, render, 
     api(`${baseFor(state)}/mock-exams/${encodeURIComponent(mockId)}/attempts`, { method: 'POST', body: JSON.stringify({}) }).then(result => {
       state.activeMockId = mockId; state.mockAttempt = result.attempt; state.mockQuestionIndex = 0; state.mockAnswerDrafts = {};
       navigate('mock-taking'); showToast('Simulado iniciado. Suas respostas serao salvas ao confirmar.', 'success');
-    }).catch(() => showToast('Nao foi possivel iniciar este simulado. Verifique se ha questoes disponiveis.', 'error'));
+    }).catch(() => showToast('Não foi possível iniciar este simulado. Verifique se ha questoes disponiveis.', 'error'));
     return true;
   }
   if (action === 'select-mock-option') { state.mockAnswerDrafts[actionBtn.dataset.questionId] = actionBtn.dataset.option; render(); return true; }
@@ -21,7 +21,7 @@ export function handleAssessmentAction({ action, actionBtn, state, api, render, 
     const seconds = elapsed(attempt);
     api(`${baseFor(state)}/mock-exams/${encodeURIComponent(attempt.mock_id)}/attempts/${encodeURIComponent(attempt.id)}/answers/${encodeURIComponent(questionId)}`, { method: 'PATCH', body: JSON.stringify({ answer, elapsed_seconds: seconds }) }).then(() => {
       attempt.answers = attempt.answers || {}; attempt.answers[questionId] = { answer }; attempt.elapsed_seconds = seconds; render(); showToast('Resposta salva.', 'success');
-    }).catch(() => showToast('Nao foi possivel salvar sua resposta. Tente novamente.', 'error'));
+    }).catch(() => showToast('Não foi possível salvar sua resposta. Tente novamente.', 'error'));
     return true;
   }
   if (action === 'finish-mock') {
@@ -32,7 +32,7 @@ export function handleAssessmentAction({ action, actionBtn, state, api, render, 
       state.activeMockId = result.mock_id; state.mockAttempt = null;
       if (result.gamification) { window.M2Data.gamification = result.gamification; window.M2Data.student.xp = result.gamification.total_xp || 0; }
       navigate('mock-result'); showToast(result.gamification?.reason ? `${result.gamification.reason}. +${result.gamification.awarded_xp || 0} XP` : 'Simulado finalizado. Confira seu desempenho.', 'success');
-    }).catch(() => showToast('Nao foi possivel finalizar o simulado. Tente novamente.', 'error'));
+    }).catch(() => showToast('Não foi possível finalizar o simulado. Tente novamente.', 'error'));
     return true;
   }
   if (action === 'open-manual-mock-modal') {

@@ -116,8 +116,7 @@ export function handleEssayAction({ action, actionBtn, state, api, render, showT
         tema: state.redacaoTheme || 'Tema dissertativo da banca',
         tipo: state.redacaoDocType || 'dissertacao',
         texto: isFoto ? undefined : text,
-        foto_base64: isFoto ? state.redacaoFotoBase64 : undefined,
-        submission_id: state.activeEssayId
+        foto_base64: isFoto ? state.redacaoFotoBase64 : undefined
       })
     }).then(res => {
       state.redacaoAnalyzing = false;
