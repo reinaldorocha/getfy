@@ -1,6 +1,6 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=506334671663';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=506334671663';
-import { mapCycleItemsToFixedDays } from './fixed-cycle.js?v=506334671663';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=4a512407dde1';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=4a512407dde1';
+import { mapCycleItemsToFixedDays } from './fixed-cycle.js?v=4a512407dde1';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
@@ -74,7 +74,7 @@ function planDraft() {
   const hours = savedHours && typeof savedHours === 'object'
     ? Object.fromEntries(dayKeys.map(day => [day, Number(savedHours[day]) || 0]))
     : { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 };
-  state.planDraft = { contestId, mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours, minutes: 60, maxTopics: 0, repetitions: 1, goal: 80, levels, selected };
+  state.planDraft = { contestId, mode: canUseSmartCycle ? 'ciclo_inteligente' : 'agendado', hours, minutes: 60, maxTopics: 0, subjectsPerDay: 0, repetitions: 1, goal: 80, levels, selected };
   return state.planDraft;
 }
 
@@ -362,6 +362,24 @@ export function viewOnboarding() {
                   </label>
                 `).join('')}
               </div>
+            </div>
+
+            <div class="m2-onboarding-days-row" style="margin-top:20px;">
+              <label for="m2-ob-subjects-per-day" style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:10px;">
+                Matérias por dia
+              </label>
+              <select id="m2-ob-subjects-per-day" class="m2-input" style="max-width:320px;">
+                ${[
+                  { value: 0, label: 'Automático (recomendado)' },
+                  { value: 1, label: '1 matéria por dia' },
+                  { value: 2, label: '2 matérias por dia' },
+                  { value: 3, label: '3 matérias por dia' },
+                  { value: 4, label: '4 matérias por dia' },
+                ].map(opt => `<option value="${opt.value}" ${Number(draft.subjectsPerDay || 0) === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
+              </select>
+              <small style="display:block; margin-top:8px; color:var(--text-muted);">
+                O tempo do dia é dividido entre as matérias: 3h com 2 matérias = 1h30 de cada; 3h com 3 = 1h de cada. Depois você pode ajustar dia a dia em Configurar Planejamento.
+              </small>
             </div>
 
             <div class="m2-onboarding-actions">

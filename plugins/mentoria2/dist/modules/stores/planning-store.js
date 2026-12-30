@@ -3,7 +3,7 @@
  * Manages calendar, schedule items, cycles, and syllabus progress.
  */
 
-import { state } from '../core.js?v=506334671663';
+import { state } from '../core.js?v=4a512407dde1';
 
 class PlanningStore {
   get calendarItems() {
