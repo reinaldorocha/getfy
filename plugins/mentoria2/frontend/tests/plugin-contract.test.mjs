@@ -126,7 +126,8 @@ test('quick wins: ownership guards, replan summary and honest onboarding', () =>
     const routine = source('frontend/src/modules/routine.js');
 
     // Essay submission id can only be reused by its owner.
-    assert.match(essay, /Submissão de redação não encontrada/);
+    assert.match(essay, /Foreign ids are discarded/);
+    assert.match(essay, /\$submissionId = null;/);
     // Question reports are tenant-scoped on create and on listing.
     assert.match(report, /where\('tenant_id', \$tenantId\)\s*\n\s*->where\('id', \$questionId\)/);
     assert.match(report, /on\('q\.tenant_id', '=', 'r\.tenant_id'\)/);

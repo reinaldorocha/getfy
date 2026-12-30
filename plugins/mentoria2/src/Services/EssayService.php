@@ -325,13 +325,16 @@ Retorne ESTRITAMENTE um objeto JSON no formato:
 
         // A client-supplied submission id may only be reused by its owner;
         // otherwise the upsert below would overwrite (and steal) another
-        // student's submission. Checked before the AI call to avoid cost.
+        // student's submission. Foreign ids are discarded (a fresh
+        // submission is created) instead of failing: the frontend used to
+        // send the essay proposal id here, which the first student's
+        // submission then owned. Checked before the AI call to avoid cost.
         if ($submissionId) {
             $owner = DB::table('mentoria2_essay_submissions')
                 ->where('id', $submissionId)
                 ->first(['tenant_id', 'student_id']);
             if ($owner && ((int) $owner->tenant_id !== $tenantId || (int) $owner->student_id !== $studentId)) {
-                throw new \DomainException('Submissão de redação não encontrada.');
+                $submissionId = null;
             }
         }
 

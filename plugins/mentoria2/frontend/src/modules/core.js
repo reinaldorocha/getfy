@@ -981,14 +981,14 @@ function showToast(message, type = 'info') {
 
   const toast = document.createElement('div');
   toast.className = 'm2-toast';
-  toast.innerHTML = `${icon(type === 'success' ? 'circle-check' : 'info')} <span>${escapeHtml(message)}</span>`;
+  toast.innerHTML = `${icon(type === 'success' ? 'circle-check' : type === 'error' ? 'alert-triangle' : 'info')} <span>${escapeHtml(message)}</span>`;
   container.appendChild(toast);
 
   setTimeout(() => {
     toast.style.opacity = '0';
     toast.style.transform = 'translateY(8px)';
     setTimeout(() => toast.remove(), 300);
-  }, 3500);
+  }, type === 'error' ? 8000 : 3500);
 }
 
 /**

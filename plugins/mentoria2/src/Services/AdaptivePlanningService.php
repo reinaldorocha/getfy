@@ -89,7 +89,7 @@ class AdaptivePlanningService
         return ['schedule_id' => $scheduleId, 'contest_id' => $schedule->contest_id, 'affected_items' => $pending->count(), 'subjects' => $subjects];
     }
 
-    /** @return array{updated_priorities:int,reprogrammed:int,proposal:array<string,mixed>} */
+    /** @return array{updated_priorities:int,reprogrammed:int,unscheduled:int,ends_at:?string,proposal:array<string,mixed>} */
     public function apply(int $tenantId, int $studentId, string $scheduleId, ScheduleEngineService $engine, ?string $fromDate = null): array
     {
         $proposal = $this->proposal($tenantId, $studentId, $scheduleId);
@@ -101,8 +101,8 @@ class AdaptivePlanningService
                     ->update(['priority' => $subject['proposed_priority'], 'updated_at' => now()]);
             }
         });
-        $reprogrammed = $engine->reprogram($tenantId, $studentId, $scheduleId, $fromDate);
+        $summary = $engine->reprogramWithSummary($tenantId, $studentId, $scheduleId, $fromDate);
 
-        return ['updated_priorities' => $proposal['affected_items'], 'reprogrammed' => $reprogrammed, 'proposal' => $proposal];
+        return ['updated_priorities' => $proposal['affected_items']] + $summary + ['proposal' => $proposal];
     }
 }

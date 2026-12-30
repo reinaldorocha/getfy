@@ -18,20 +18,28 @@ export function handlePlanningAction({
   // button while it runs (double clicks used to fire it repeatedly) and
   // report items left without a date instead of hiding them.
   const beginReplan = () => {
-    if (state.replanning) return false;
+    if (state.replanning) {
+      showToast('Já há um replanejamento em andamento. Aguarde concluir.', 'info');
+      return false;
+    }
     state.replanning = true;
+    // Safety net: never leave the lock stuck if something throws before
+    // the request promise exists (API timeout is 35s).
+    clearTimeout(state.replanningTimer);
+    state.replanningTimer = setTimeout(() => { state.replanning = false; }, 60000);
     if (actionBtn) {
       actionBtn.disabled = true;
-      actionBtn.dataset.originalLabel = actionBtn.textContent;
+      actionBtn.dataset.originalLabel = actionBtn.innerHTML;
       actionBtn.textContent = 'Replanejando…';
     }
     return true;
   };
   const endReplan = () => {
     state.replanning = false;
+    clearTimeout(state.replanningTimer);
     if (actionBtn && actionBtn.isConnected) {
       actionBtn.disabled = false;
-      if (actionBtn.dataset.originalLabel) actionBtn.textContent = actionBtn.dataset.originalLabel;
+      if (actionBtn.dataset.originalLabel) actionBtn.innerHTML = actionBtn.dataset.originalLabel;
     }
   };
   const replanToast = (result, base) => {
@@ -40,7 +48,7 @@ export function handlePlanningAction({
       ? new Date(`${result.ends_at}T12:00:00`).toLocaleDateString('pt-BR')
       : null;
     let message = base;
-    if (endsAt) message += ` Termina em ${endsAt}.`;
+    if (endsAt) message += ` Última tarefa replanejada em ${endsAt}.`;
     if (unscheduled > 0) {
       message += ` Atenção: ${unscheduled} tarefa(s) não couberam no prazo e ficaram sem data — aumente as horas ou o prazo para incluí-las.`;
       showToast(message, 'error');

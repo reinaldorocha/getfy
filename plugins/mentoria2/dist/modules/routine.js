@@ -1,6 +1,6 @@
-import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=662c53d84ca4';
-import { isSafeHtmlUrl } from '../utils/escape-html.js?v=662c53d84ca4';
-import { mapCycleItemsToFixedDays } from './fixed-cycle.js?v=662c53d84ca4';
+import { state, icon, escapeHtml, getAnnouncements } from './core.js?v=1bb84432b670';
+import { isSafeHtmlUrl } from '../utils/escape-html.js?v=1bb84432b670';
+import { mapCycleItemsToFixedDays } from './fixed-cycle.js?v=1bb84432b670';
 
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 const FULL_WEEKDAYS = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo'];
