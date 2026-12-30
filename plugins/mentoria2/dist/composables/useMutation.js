@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { requestJson } from '../api/client.js?v=1bb84432b670';
+import { requestJson } from '../api/client.js?v=125a8145ea84';
 
 /**
  * Composable para mutações (POST, PATCH, PUT, DELETE) com
