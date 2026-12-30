@@ -141,3 +141,16 @@ test('quick wins: ownership guards, replan summary and honest onboarding', () =>
     // Onboarding has no decorative area step.
     assert.doesNotMatch(routine, /ob-area/);
 });
+
+test('saved planning configuration is read back into the modal', () => {
+    const student = source('src/Http/Controllers/StudentController.php');
+    const planning = source('frontend/src/modules/controllers/planning-controller.js');
+    const shell = source('frontend/src/modules/shell.js');
+
+    // configuration is stored as JSON string; payload must decode it and
+    // the frontend must tolerate the string form, otherwise saved
+    // subjects-per-day values reset to Automático on reopen.
+    assert.match(student, /json_decode\(\$scheduleRow->configuration, true\)/);
+    assert.match(planning, /typeof rawCfg === 'string'/);
+    assert.match(shell, /typeof rawCfg === 'string'/);
+});

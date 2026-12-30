@@ -597,6 +597,12 @@ class StudentController extends Controller
             ? $schedules->firstWhere('contest_id', $activeContestId)
             : $schedules->first();
 
+        foreach ($schedules as $scheduleRow) {
+            if (is_string($scheduleRow->configuration)) {
+                $scheduleRow->configuration = json_decode($scheduleRow->configuration, true) ?: [];
+            }
+        }
+
         $visibleDeckIds = $this->audience->visibleIds($student, $tenantId, 'flashcard_deck');
         $ownDeckIds = DB::table('mentoria2_flashcard_decks')
             ->where('tenant_id', $tenantId)

@@ -919,7 +919,8 @@ export   function renderFloatingMiniTimer() {
     }
 
     if (state.modal === 'configure-planning') {
-      const cfg = window.M2Data.schedule?.configuration || {};
+      const rawCfg = window.M2Data.schedule?.configuration || {};
+      const cfg = typeof rawCfg === 'string' ? (JSON.parse(rawCfg || '{}') || {}) : rawCfg;
       const hours = state.configurePlanningHours || cfg.hours || cfg.horas || { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 };
       const days = [
         { key: 'seg', label: 'Segunda' },
