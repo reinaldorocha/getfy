@@ -249,6 +249,7 @@ export function handlePlanningAction({
   if (action === 'open-configure-planning') {
     const cfg = window.M2Data.schedule?.configuration || {};
     state.configurePlanningHours = { ...(cfg.hours || cfg.horas || { seg: 2, ter: 2, qua: 2, qui: 2, sex: 2, sab: 2, dom: 0 }) };
+    state.configurePlanningSubjects = { ...(cfg.materiasPorDiaSemana || {}) };
     state.replanFromDate = calendarKey(new Date());
     state.modal = 'configure-planning';
     render();
@@ -261,13 +262,19 @@ export function handlePlanningAction({
       const day = inp.dataset.day;
       if (day) hours[day] = Math.max(0, Math.min(24, Number(inp.value || 0)));
     });
+    const subjectsWeekday = {};
+    document.querySelectorAll('.m2-cfg-day-subjects').forEach(inp => {
+      const day = inp.dataset.day;
+      if (day) subjectsWeekday[day] = Math.max(0, Math.min(6, Number(inp.value || 0)));
+    });
     const fromDate = document.getElementById('m2-cfg-from-date')?.value || calendarKey(new Date());
     api(`${planningBase()}/schedules/reprogram`, {
       method: 'POST',
       body: JSON.stringify({
         contest_id: state.contestId || null,
         from_date: fromDate,
-        hours
+        hours,
+        materias_por_dia_semana: subjectsWeekday
       })
     }).then(result => {
       state.modal = null;

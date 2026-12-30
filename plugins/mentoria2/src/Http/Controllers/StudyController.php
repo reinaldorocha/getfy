@@ -62,7 +62,8 @@ class StudyController extends Controller
             throw new NotFoundHttpException('Cronograma ativo nÃ£o encontrado.');
         }
 
-        $data = $request->validate(['from_date' => ['nullable', 'date']]);
+        $data = $request->validate($this->reprogramRules());
+        $this->applyReprogramConfiguration($schedule, $data);
         $count = $this->safeEngineCall(fn () => $this->engine->reprogram($tenant, $target->id, $schedule->id, $data['from_date'] ?? null));
 
         return response()->json(['ok' => true, 'reprogrammed' => $count, 'schedule_id' => $schedule->id]);
@@ -123,34 +124,80 @@ class StudyController extends Controller
             throw new NotFoundHttpException('Cronograma ativo nÃ£o encontrado.');
         }
 
-        $data = $request->validate([
-            'from_date' => ['nullable', 'date'],
-            'hours' => ['nullable', 'array'],
-            'hours.*' => ['numeric', 'min:0', 'max:24'],
-        ]);
-
-        if (! empty($data['hours']) && is_array($data['hours'])) {
-            $configuration = is_string($schedule->configuration)
-                ? (json_decode($schedule->configuration, true) ?: [])
-                : (is_array($schedule->configuration) ? $schedule->configuration : []);
-            $normalizedHours = [];
-            foreach (['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'] as $dayKey) {
-                $normalizedHours[$dayKey] = max(0, min(24, (float) ($data['hours'][$dayKey] ?? ($configuration['hours'][$dayKey] ?? 0))));
-            }
-            $configuration['hours'] = $normalizedHours;
-            $configuration['horas'] = $normalizedHours;
-
-            DB::table('mentoria2_schedules')
-                ->where('id', $schedule->id)
-                ->update([
-                    'configuration' => json_encode($configuration, JSON_UNESCAPED_UNICODE),
-                    'updated_at' => now(),
-                ]);
-        }
+        $data = $request->validate($this->reprogramRules());
+        $this->applyReprogramConfiguration($schedule, $data);
 
         $count = $this->safeEngineCall(fn () => $this->engine->reprogram($tenant, $student->id, $schedule->id, $data['from_date'] ?? null));
 
         return response()->json(['ok' => true, 'reprogrammed' => $count, 'schedule_id' => $schedule->id]);
+    }
+
+    /** @return array<string, array<int, string>> */
+    private function reprogramRules(): array
+    {
+        return [
+            'from_date' => ['nullable', 'date'],
+            'hours' => ['nullable', 'array'],
+            'hours.*' => ['numeric', 'min:0', 'max:24'],
+            // Matérias por dia: 0 = automático. O mapa por dia da semana
+            // permite, por exemplo, 2 matérias em alguns dias e 3 em outros.
+            'materias_por_dia' => ['nullable', 'integer', 'min:0', 'max:6'],
+            'materias_por_dia_semana' => ['nullable', 'array'],
+            'materias_por_dia_semana.*' => ['integer', 'min:0', 'max:6'],
+        ];
+    }
+
+    /**
+     * Persist hour / subjects-per-day changes sent with a reprogram request
+     * into the schedule configuration the engine reads.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function applyReprogramConfiguration(object $schedule, array $data): void
+    {
+        $hasHours = ! empty($data['hours']) && is_array($data['hours']);
+        $hasSubjects = array_key_exists('materias_por_dia', $data) && $data['materias_por_dia'] !== null;
+        $hasSubjectsWeekday = ! empty($data['materias_por_dia_semana']) && is_array($data['materias_por_dia_semana']);
+        if (! $hasHours && ! $hasSubjects && ! $hasSubjectsWeekday) {
+            return;
+        }
+
+        $configuration = is_string($schedule->configuration)
+            ? (json_decode($schedule->configuration, true) ?: [])
+            : (is_array($schedule->configuration) ? $schedule->configuration : []);
+        $weekdays = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
+
+        if ($hasHours) {
+            $previousHours = is_array($configuration['hours'] ?? null)
+                ? $configuration['hours']
+                : (is_array($configuration['horas'] ?? null) ? $configuration['horas'] : []);
+            $normalizedHours = [];
+            foreach ($weekdays as $dayKey) {
+                $normalizedHours[$dayKey] = max(0, min(24, (float) ($data['hours'][$dayKey] ?? ($previousHours[$dayKey] ?? 0))));
+            }
+            $configuration['hours'] = $normalizedHours;
+            $configuration['horas'] = $normalizedHours;
+        }
+
+        if ($hasSubjects) {
+            $configuration['materiasPorDia'] = max(0, min(6, (int) $data['materias_por_dia']));
+        }
+
+        if ($hasSubjectsWeekday) {
+            $previous = is_array($configuration['materiasPorDiaSemana'] ?? null) ? $configuration['materiasPorDiaSemana'] : [];
+            $normalized = [];
+            foreach ($weekdays as $dayKey) {
+                $normalized[$dayKey] = max(0, min(6, (int) ($data['materias_por_dia_semana'][$dayKey] ?? ($previous[$dayKey] ?? 0))));
+            }
+            $configuration['materiasPorDiaSemana'] = $normalized;
+        }
+
+        DB::table('mentoria2_schedules')
+            ->where('id', $schedule->id)
+            ->update([
+                'configuration' => json_encode($configuration, JSON_UNESCAPED_UNICODE),
+                'updated_at' => now(),
+            ]);
     }
 
     public function previewStudentAdaptivePlan(Request $request, int $tenant): JsonResponse

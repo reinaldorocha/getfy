@@ -931,11 +931,17 @@ export   function renderFloatingMiniTimer() {
         { key: 'dom', label: 'Domingo' }
       ];
       const totalWeekly = days.reduce((acc, d) => acc + Number(hours[d.key] || 0), 0);
+      const subjectsWeekday = state.configurePlanningSubjects || cfg.materiasPorDiaSemana || {};
+      const subjectsDefault = Number(cfg.materiasPorDia || 0);
+      const subjectsFor = (dayKey) => {
+        const value = subjectsWeekday[dayKey] ?? subjectsDefault;
+        return Math.max(0, Math.min(6, Number(value) || 0));
+      };
       return `<div class="m2-modal-overlay" data-action="close-modal-backdrop"><div class="m2-modal-content" style="max-width:600px;" onclick="event.stopPropagation()">
         <div class="m2-modal-header">
           <div>
             <h3>Configurar Planejamento</h3>
-            <p>Altere suas horas diárias e os dias de estudo. Os estudos já concluídos serão preservados.</p>
+            <p>Altere suas horas diárias, os dias de estudo e quantas matérias quer em cada dia. Os estudos já concluídos serão preservados.</p>
           </div>
           <button type="button" class="m2-btn-icon" data-action="close-modal" aria-label="Fechar">${icon('x', 16)}</button>
         </div>
@@ -951,6 +957,22 @@ export   function renderFloatingMiniTimer() {
                 <small>horas</small>
               </label>
             `).join('')}
+          </div>
+          <div>
+            <span style="font-size:12px; font-weight:700; color:var(--text-main); display:block; margin-bottom:6px;">Matérias por dia</span>
+            <small style="display:block; margin-bottom:10px; color:var(--text-muted);">
+              O tempo do dia é dividido entre as matérias: 3h com 2 matérias = 1h30 de cada; 3h com 3 = 1h de cada. Em Automático, o sistema encaixa quantas matérias couberem no tempo do dia.
+            </small>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:10px;">
+              ${days.map(d => `
+                <label class="m2-field-label">
+                  <span>${d.label}</span>
+                  <select class="m2-input m2-cfg-day-subjects" data-day="${d.key}">
+                    ${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${subjectsFor(d.key) === n ? 'selected' : ''}>${n === 0 ? 'Automático' : `${n} ${n === 1 ? 'matéria' : 'matérias'}`}</option>`).join('')}
+                  </select>
+                </label>
+              `).join('')}
+            </div>
           </div>
           <label class="m2-field-label">
             <span>Replanejar pendências a partir de</span>

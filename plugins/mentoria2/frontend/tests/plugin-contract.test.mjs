@@ -84,3 +84,35 @@ test('a scheduled study opens one completion form that records study before reso
     assert.match(student, /Estudo parcial/);
     assert.match(student, /Concluir assunto/);
 });
+
+test('subjects per day can be configured per weekday and reaches the schedule engine', () => {
+    const engine = source('src/Services/ScheduleEngineService.php');
+    const study = source('src/Http/Controllers/StudyController.php');
+    const routine = source('frontend/src/modules/routine.js');
+    const events = source('frontend/src/modules/events.js');
+    const shell = source('frontend/src/modules/shell.js');
+    const planning = source('frontend/src/modules/controllers/planning-controller.js');
+
+    // Engine: per-weekday subjects, derived block minutes, distinct subjects.
+    assert.match(engine, /function subjectsPerDay\(array \$configuration, string \$weekday\)/);
+    assert.match(engine, /materiasPorDiaSemana/);
+    assert.match(engine, /function reprogramBySubjectsPerDay\(/);
+    assert.match(engine, /'duration_minutes' => \$blockMinutes/);
+
+    // "Automático" (0) never skips the weekday: reprogramming and
+    // generation resolve it through effectiveSubjectsPerDay.
+    assert.match(engine, /function effectiveSubjectsPerDay\(array \$configuration, string \$weekday, int \$capacityMinutes\)/);
+    assert.match(engine, /\$subjectsTarget = \$this->effectiveSubjectsPerDay\(\$configuration, \$weekday, \$capacity\)/);
+    assert.match(engine, /\? \$this->effectiveSubjectsPerDay\(\$configuration, \$dayKey, \$availableStudyMinutes\)/);
+
+    // Endpoint: accepts and persists the new configuration on reprogram.
+    assert.match(study, /'materias_por_dia_semana' => \['nullable', 'array'\]/);
+    assert.match(study, /\$configuration\['materiasPorDiaSemana'\] = \$normalized/);
+
+    // UI: onboarding global choice + per-weekday choice in configure modal.
+    assert.match(routine, /m2-ob-subjects-per-day/);
+    assert.match(routine, /Matérias por dia/);
+    assert.match(events, /materiasPorDia: Math\.max\(0, Math\.min\(6, Number\(draft\.subjectsPerDay\)/);
+    assert.match(shell, /m2-cfg-day-subjects/);
+    assert.match(planning, /materias_por_dia_semana: subjectsWeekday/);
+});

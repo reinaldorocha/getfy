@@ -110,6 +110,22 @@ class ScheduleEngineService
             }
         }
 
+        if ($this->hasSubjectsPerDay($configuration)) {
+            $updates = $this->reprogramBySubjectsPerDay(
+                $items,
+                $configuration,
+                $hours,
+                $maxPerDay,
+                $occupied,
+                $start,
+                $examCutoff,
+                $fixedCutoff
+            );
+            $this->applyReprogramUpdates($tenantId, $updates);
+
+            return count($updates);
+        }
+
         $updates = [];
         foreach ($items as $item) {
             $duration = max(1, (int) ($item->duration_minutes ?: ($configuration['minutosTopico'] ?? 60)));
@@ -157,20 +173,220 @@ class ScheduleEngineService
             }
         }
 
+        $this->applyReprogramUpdates($tenantId, $updates);
+
+        return count($updates);
+    }
+
+    /** @param array<int, array<string, mixed>> $updates */
+    private function applyReprogramUpdates(int $tenantId, array $updates): void
+    {
         DB::transaction(function () use ($tenantId, $updates): void {
             foreach ($updates as $update) {
+                $payload = [
+                    'planned_date' => $update['planned_date'],
+                    'position' => $update['position'],
+                    'updated_at' => now(),
+                ];
+                if (isset($update['duration_minutes'])) {
+                    $payload['duration_minutes'] = $update['duration_minutes'];
+                }
                 DB::table('mentoria2_schedule_items')
                     ->where('tenant_id', $tenantId)
                     ->where('id', $update['id'])
-                    ->update([
-                        'planned_date' => $update['planned_date'],
-                        'position' => $update['position'],
-                        'updated_at' => now(),
-                    ]);
+                    ->update($payload);
             }
         });
+    }
 
-        return count($updates);
+    /**
+     * Subjects-per-day mode ("matérias por dia"): the student picks how many
+     * distinct subjects fit in each weekday (e.g. 2 on some days, 3 on
+     * others) and the day's available minutes are split evenly between them
+     * (3h with 2 subjects = 90min each, 3h with 3 = 60min each). Pending
+     * items get the derived block duration, which is what lets a route built
+     * from 180-minute topics be recalculated into 2-3 subjects per day.
+     * Completed items, reviews and fixed items keep their place and count
+     * against the day's minutes and subject slots.
+     *
+     * @param  Collection<int, object>  $items
+     * @param  array<string, float>  $hours
+     * @param  array<string, array{minutes: int, count: int, subjects: array<int, string>}>  $occupied
+     * @return array<int, array<string, mixed>>
+     */
+    private function reprogramBySubjectsPerDay(
+        Collection $items,
+        array $configuration,
+        array $hours,
+        int $maxPerDay,
+        array $occupied,
+        CarbonImmutable $start,
+        ?CarbonImmutable $examCutoff,
+        ?CarbonImmutable $fixedCutoff
+    ): array {
+        // Queue per subject, preserving the incoming order (priority, then
+        // planned date, then position) inside each subject. Subjects are
+        // visited round-robin so consecutive days rotate subjects instead of
+        // exhausting one subject before starting the next.
+        $queues = [];
+        $subjectOrder = [];
+        foreach ($items as $item) {
+            $subjectKey = $item->subject_id !== null && $item->subject_id !== ''
+                ? (string) $item->subject_id
+                : 'item:' . $item->id;
+            if (! isset($queues[$subjectKey])) {
+                $queues[$subjectKey] = [];
+                $subjectOrder[] = $subjectKey;
+            }
+            $queues[$subjectKey][] = $item;
+        }
+
+        $pendingCount = $items->count();
+        $updates = [];
+        $cursor = $start;
+        $rotation = 0;
+
+        for ($guard = 0; $guard < 1095 && $pendingCount > 0; $guard++) {
+            if (($examCutoff && $cursor->gte($examCutoff)) || ($fixedCutoff && $cursor->gte($fixedCutoff))) {
+                break;
+            }
+
+            $weekday = $this->weekdayKey($cursor);
+            $capacity = (int) round(($hours[$weekday] ?? 0) * 60);
+            $subjectsTarget = $this->effectiveSubjectsPerDay($configuration, $weekday, $capacity);
+            $key = $cursor->toDateString();
+            $used = $occupied[$key] ?? ['minutes' => 0, 'count' => 0, 'subjects' => []];
+            $cursor = $cursor->addDay();
+
+            if ($subjectsTarget <= 0 || $capacity <= 0) {
+                continue;
+            }
+
+            $usedSubjects = array_fill_keys($used['subjects'] ?? [], true);
+            $slots = $subjectsTarget - count($usedSubjects);
+            if ($maxPerDay > 0) {
+                $slots = min($slots, $maxPerDay - $used['count']);
+            }
+            $remainingMinutes = $capacity - $used['minutes'];
+            if ($slots <= 0 || $remainingMinutes < 10) {
+                continue;
+            }
+            // Never create blocks shorter than 10 minutes; drop slots instead.
+            $slots = min($slots, intdiv($remainingMinutes, 10));
+            $blockMinutes = max(10, intdiv($remainingMinutes, $slots));
+
+            $position = $used['count'];
+            $placedToday = 0;
+            // First pass: only subjects not yet present today. Second pass
+            // (only when no other subject has pending items) lets the last
+            // remaining subject fill the day instead of stalling the route.
+            for ($pass = 0; $pass < 2 && $placedToday < $slots; $pass++) {
+                if ($pass === 1) {
+                    $otherSubjectsPending = false;
+                    foreach ($subjectOrder as $subjectKey) {
+                        if (! isset($usedSubjects[$subjectKey]) && $queues[$subjectKey] !== []) {
+                            $otherSubjectsPending = true;
+                            break;
+                        }
+                    }
+                    if ($otherSubjectsPending) {
+                        break;
+                    }
+                }
+
+                $attempts = 0;
+                while ($placedToday < $slots && $attempts < count($subjectOrder)) {
+                    $subjectKey = $subjectOrder[$rotation % count($subjectOrder)];
+                    $rotation++;
+                    $attempts++;
+                    if ($queues[$subjectKey] === []) {
+                        continue;
+                    }
+                    if ($pass === 0 && isset($usedSubjects[$subjectKey])) {
+                        continue;
+                    }
+
+                    $item = array_shift($queues[$subjectKey]);
+                    $usedSubjects[$subjectKey] = true;
+                    $position++;
+                    $placedToday++;
+                    $pendingCount--;
+                    $updates[] = [
+                        'id' => $item->id,
+                        'planned_date' => $key,
+                        'position' => $position,
+                        'duration_minutes' => $blockMinutes,
+                    ];
+                    $attempts = 0;
+                }
+            }
+        }
+
+        foreach ($queues as $queue) {
+            foreach ($queue as $item) {
+                $updates[] = [
+                    'id' => $item->id,
+                    'planned_date' => null,
+                    'position' => 0,
+                ];
+            }
+        }
+
+        return $updates;
+    }
+
+    /**
+     * How many distinct subjects the student wants on a weekday.
+     * `materiasPorDiaSemana` (per weekday) wins over the global
+     * `materiasPorDia`. 0 means "Automático": it does not pin the weekday,
+     * so the global value still applies and, without one, the system
+     * decides (see effectiveSubjectsPerDay).
+     */
+    private function subjectsPerDay(array $configuration, string $weekday): int
+    {
+        $perWeekday = $configuration['materiasPorDiaSemana'] ?? $configuration['subjects_per_day_weekday'] ?? null;
+        if (is_array($perWeekday) && array_key_exists($weekday, $perWeekday)) {
+            $value = max(0, min(6, (int) $perWeekday[$weekday]));
+            if ($value > 0) {
+                return $value;
+            }
+        }
+
+        return max(0, min(6, (int) ($configuration['materiasPorDia'] ?? $configuration['subjects_per_day'] ?? 0)));
+    }
+
+    /**
+     * Subjects target actually used for a day inside subjects-per-day mode.
+     * An "Automático" weekday is never skipped: without a pinned value the
+     * system fits as many standard blocks (`minutosTopico`, 60min by
+     * default) as the day's minutes allow — the same count the legacy
+     * generation used — capped at 6 subjects.
+     */
+    private function effectiveSubjectsPerDay(array $configuration, string $weekday, int $capacityMinutes): int
+    {
+        $pinned = $this->subjectsPerDay($configuration, $weekday);
+        if ($pinned > 0) {
+            return $pinned;
+        }
+
+        if ($capacityMinutes < 10) {
+            return 0;
+        }
+
+        $block = max(10, (int) ($configuration['minutosTopico'] ?? $configuration['minutes_per_topic'] ?? 60));
+
+        return max(1, min(6, intdiv($capacityMinutes, $block)));
+    }
+
+    private function hasSubjectsPerDay(array $configuration): bool
+    {
+        foreach (['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'] as $weekday) {
+            if ($this->subjectsPerDay($configuration, $weekday) > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -502,12 +718,30 @@ class ScheduleEngineService
                 ];
             }
             $availableStudyMinutes = max(0, (int) round(($available * 60) - $fixedMinutes));
-            $capacity = (int) floor($availableStudyMinutes / $minutes);
+            // Subjects-per-day mode: one block per subject, with the day's
+            // minutes split evenly between them, overriding the topic's
+            // estimated minutes (see reprogramBySubjectsPerDay). Once the
+            // mode is on, an "Automático" weekday gets the system-decided
+            // target instead of falling back to legacy durations, so
+            // generation and reprogramming agree.
+            $subjectsTarget = $this->hasSubjectsPerDay($configuration)
+                ? $this->effectiveSubjectsPerDay($configuration, $dayKey, $availableStudyMinutes)
+                : 0;
+            $blockMinutes = null;
+            if ($subjectsTarget > 0 && $availableStudyMinutes >= 10) {
+                $capacity = min($subjectsTarget, intdiv($availableStudyMinutes, 10));
+                $blockMinutes = max(10, intdiv($availableStudyMinutes, $capacity));
+            } else {
+                $capacity = (int) floor($availableStudyMinutes / $minutes);
+            }
             if ($maxPerDay > 0) {
                 $capacity = min($capacity, max(0, $maxPerDay - $positionOffset));
             }
             if ($capacity <= 0) {
                 continue;
+            }
+            if ($blockMinutes !== null) {
+                $blockMinutes = max(10, intdiv($availableStudyMinutes, $capacity));
             }
 
             $usedSubjects = [];
@@ -557,7 +791,7 @@ class ScheduleEngineService
                 $unit = $units[$pointers[$subjectId] % count($units)];
                 $pointers[$subjectId]++;
 
-                $unitDuration = max(10, (int) ($unit['estimated_minutes'] ?: $minutes));
+                $unitDuration = $blockMinutes ?? max(10, (int) ($unit['estimated_minutes'] ?: $minutes));
                 $unitQuestionsTarget = isset($unit['questions_target']) && (int) $unit['questions_target'] > 0 ? (int) $unit['questions_target'] : null;
 
                 $fullDescription = $chosen['name'] . ' · ' . $unit['name'];
@@ -586,7 +820,7 @@ class ScheduleEngineService
     }
 
     /**
-     * @return array<string, array{minutes: int, count: int}>
+     * @return array<string, array{minutes: int, count: int, subjects: array<int, string>}>
      */
     private function fixedOccupancy(int $tenantId, int $studentId, string $scheduleId, CarbonImmutable $start): array
     {
@@ -606,14 +840,21 @@ class ScheduleEngineService
                         ->whereIn('status', ['concluido', 'ignorado']);
                 });
             })
-            ->get(['planned_date', 'duration_minutes']);
+            ->get(['planned_date', 'duration_minutes', 'subject_id']);
 
         foreach ($fixedItems as $item) {
             $key = (string) $item->planned_date;
-            $occupied[$key] ??= ['minutes' => 0, 'count' => 0];
+            $occupied[$key] ??= ['minutes' => 0, 'count' => 0, 'subjects' => []];
             $occupied[$key]['minutes'] += max(0, (int) $item->duration_minutes);
             $occupied[$key]['count']++;
+            if ($item->subject_id !== null && $item->subject_id !== '') {
+                $occupied[$key]['subjects'][(string) $item->subject_id] = (string) $item->subject_id;
+            }
         }
+        foreach ($occupied as &$day) {
+            $day['subjects'] = array_values($day['subjects']);
+        }
+        unset($day);
 
         return $occupied;
     }

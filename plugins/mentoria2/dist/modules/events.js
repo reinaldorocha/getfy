@@ -13,29 +13,29 @@ import {
   hydrateDataFromPayload,
   getAnnouncements,
   saveAnnouncements
-} from './core.js?v=506334671663';
-import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=506334671663';
-import { getFilteredStudyQuestions } from './study.js?v=506334671663';
-import { renderAudienceSelector } from './shell.js?v=506334671663';
-import { exportDiagrammedPdf } from './curriculum.js?v=506334671663';
-import { handleNavigationEvent } from './controllers/navigation-controller.js?v=506334671663';
-import { handleRadarAction } from './controllers/radar-controller.js?v=506334671663';
-import { handlePlanningAction } from './controllers/planning-controller.js?v=506334671663';
-import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=506334671663';
-import { handlePracticeAction } from './controllers/practice-controller.js?v=506334671663';
-import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=506334671663';
-import { handleResourcesAction } from './controllers/resources-controller.js?v=506334671663';
-import { handleAssessmentAction } from './controllers/assessment-controller.js?v=506334671663';
-import { handleEssayAction } from './controllers/essay-controller.js?v=506334671663';
-import { handleAiAction } from './controllers/ai-controller.js?v=506334671663';
+} from './core.js?v=db2f98b89385';
+import { loadMentorResource, loadContestSyllabus, loadDeckCards } from './mentor-resources.js?v=db2f98b89385';
+import { getFilteredStudyQuestions } from './study.js?v=db2f98b89385';
+import { renderAudienceSelector } from './shell.js?v=db2f98b89385';
+import { exportDiagrammedPdf } from './curriculum.js?v=db2f98b89385';
+import { handleNavigationEvent } from './controllers/navigation-controller.js?v=db2f98b89385';
+import { handleRadarAction } from './controllers/radar-controller.js?v=db2f98b89385';
+import { handlePlanningAction } from './controllers/planning-controller.js?v=db2f98b89385';
+import { handleCurriculumAction } from './controllers/curriculum-controller.js?v=db2f98b89385';
+import { handlePracticeAction } from './controllers/practice-controller.js?v=db2f98b89385';
+import { handleNotebookAction, setupNotebookEditorEvents } from './controllers/notebook-controller.js?v=db2f98b89385';
+import { handleResourcesAction } from './controllers/resources-controller.js?v=db2f98b89385';
+import { handleAssessmentAction } from './controllers/assessment-controller.js?v=db2f98b89385';
+import { handleEssayAction } from './controllers/essay-controller.js?v=db2f98b89385';
+import { handleAiAction } from './controllers/ai-controller.js?v=db2f98b89385';
 import {
   handleMentorAction,
   handleMentorChange,
   handleMentorInput,
   updateAudienceDOM
-} from './controllers/mentor-controller.js?v=506334671663';
-import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=506334671663';
-import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=506334671663';
+} from './controllers/mentor-controller.js?v=db2f98b89385';
+import { setupPlanningDragDrop } from './controllers/planning-drag-drop-controller.js?v=db2f98b89385';
+import { setupPdfImportEvents } from './controllers/pdf-import-controller.js?v=db2f98b89385';
 
 function planningBase() {
   const tenantId = state.tenantId || 1;
@@ -120,6 +120,7 @@ function capturePlanDraft() {
   document.querySelectorAll('.m2-ob-day').forEach(input => { draft.hours[input.dataset.day] = Math.max(0, Number(input.value) || 0); });
   if (document.getElementById('m2-ob-minutes')) draft.minutes = Number(document.getElementById('m2-ob-minutes').value) || 60;
   if (document.getElementById('m2-ob-max-topics')) draft.maxTopics = Math.max(0, Number(document.getElementById('m2-ob-max-topics').value) || 0);
+  if (document.getElementById('m2-ob-subjects-per-day')) draft.subjectsPerDay = Math.max(0, Math.min(6, Number(document.getElementById('m2-ob-subjects-per-day').value) || 0));
   if (document.getElementById('m2-ob-repetitions')) draft.repetitions = Math.max(1, Number(document.getElementById('m2-ob-repetitions').value) || 1);
   if (document.getElementById('m2-ob-goal')) draft.goal = Number(document.getElementById('m2-ob-goal').value) || 80;
   draft.levels = draft.levels || {}; draft.selected = draft.selected || {};
@@ -140,6 +141,7 @@ function planConfiguration(draft) {
     horas: draft.hours,
     minutosTopico: draft.minutes,
     maxTopicosDia: draft.maxTopics,
+    materiasPorDia: Math.max(0, Math.min(6, Number(draft.subjectsPerDay) || 0)),
     repeticoesEdital: draft.repetitions,
     metaAcertos: draft.goal,
     alertaMetaHabilitado: true,

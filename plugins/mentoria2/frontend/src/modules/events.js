@@ -120,6 +120,7 @@ function capturePlanDraft() {
   document.querySelectorAll('.m2-ob-day').forEach(input => { draft.hours[input.dataset.day] = Math.max(0, Number(input.value) || 0); });
   if (document.getElementById('m2-ob-minutes')) draft.minutes = Number(document.getElementById('m2-ob-minutes').value) || 60;
   if (document.getElementById('m2-ob-max-topics')) draft.maxTopics = Math.max(0, Number(document.getElementById('m2-ob-max-topics').value) || 0);
+  if (document.getElementById('m2-ob-subjects-per-day')) draft.subjectsPerDay = Math.max(0, Math.min(6, Number(document.getElementById('m2-ob-subjects-per-day').value) || 0));
   if (document.getElementById('m2-ob-repetitions')) draft.repetitions = Math.max(1, Number(document.getElementById('m2-ob-repetitions').value) || 1);
   if (document.getElementById('m2-ob-goal')) draft.goal = Number(document.getElementById('m2-ob-goal').value) || 80;
   draft.levels = draft.levels || {}; draft.selected = draft.selected || {};
@@ -140,6 +141,7 @@ function planConfiguration(draft) {
     horas: draft.hours,
     minutosTopico: draft.minutes,
     maxTopicosDia: draft.maxTopics,
+    materiasPorDia: Math.max(0, Math.min(6, Number(draft.subjectsPerDay) || 0)),
     repeticoesEdital: draft.repetitions,
     metaAcertos: draft.goal,
     alertaMetaHabilitado: true,
