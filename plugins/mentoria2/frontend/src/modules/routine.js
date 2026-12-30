@@ -430,7 +430,7 @@ export function viewToday() {
 
   const topics = (window.M2Data.syllabus || []).flatMap(subject => subject.topics || []);
   const totalTopics = topics.length;
-  const completedTopics = topics.filter(topic => topic.status === 'completed').length;
+  const completedTopics = topics.filter(topic => topic.completed).length;
   const editalPct = totalTopics > 0 ? Math.min(100, Math.round((completedTopics / totalTopics) * 100)) : 0;
   const questionsAccuracy = Number(student.questionsAccuracy ?? student.accuracy ?? 0);
   const questionsResolved = Number(student.questionsResolved ?? 0);

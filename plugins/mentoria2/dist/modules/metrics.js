@@ -1,7 +1,11 @@
-import { state, icon, escapeHtml, formatTimer } from './core.js?v=125a8145ea84';
+import { state, icon, escapeHtml, formatTimer } from './core.js?v=23eab6aa1c6a';
 
 export   function viewProgress() {
     const student = window.M2Data.student || {};
+    const syllabusTopics = (window.M2Data.syllabus || []).flatMap(subject => subject.topics || []);
+    const syllabusCoveredPct = syllabusTopics.length > 0
+      ? Math.round((syllabusTopics.filter(topic => topic.completed).length / syllabusTopics.length) * 100)
+      : 0;
     const period = state.metricsPeriod || '30d';
     const contestName = (window.M2Data.contests && window.M2Data.contests[0]) ? (window.M2Data.contests[0].name || window.M2Data.contests[0].title) : 'Geral';
 
@@ -221,7 +225,7 @@ export   function viewProgress() {
           <div class="m2-stat-card">
             <div class="m2-stat-icon" style="background:var(--accent-teal-soft); color:var(--accent-teal);">${icon('list-tree', 20)}</div>
             <div class="m2-stat-data">
-              <span class="m2-stat-value">${student.syllabusCoveredPct || 0}%</span>
+              <span class="m2-stat-value">${syllabusCoveredPct}%</span>
               <span class="m2-stat-label">Cobertura do Edital</span>
             </div>
           </div>
